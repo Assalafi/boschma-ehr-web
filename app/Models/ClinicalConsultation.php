@@ -13,6 +13,7 @@ class ClinicalConsultation extends Model
         'encounter_id',
         'doctor_id',
         'presenting_complaints',
+        'past_medical_history',
         'history_of_present_illness',
         'physical_examination',
         'investigation_required',

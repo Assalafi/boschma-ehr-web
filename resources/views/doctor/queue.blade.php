@@ -39,6 +39,52 @@
 .tab-page-btn:hover { border-color:#cbd5e1; background:#f8fafc; }
 .tab-page-btn.active { background:var(--doc-primary); border-color:var(--doc-primary); color:#fff; }
 .tab-page-btn:disabled { opacity:.4; cursor:not-allowed; }
+.doc-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.doc-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.doc-table thead th { background: #f8fafc; padding: 10px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #64748b; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
+.doc-table tbody td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+.doc-table tbody tr.patient-group-row:hover { background: #f8fafb !important; }
+.doc-table tbody tr.patient-group-row.has-older { cursor: pointer; transition: background .15s ease; }
+.doc-table tbody tr.patient-group-row.has-older:hover { background: #f0fdf4 !important; }
+.doc-table tbody tr.patient-group-row.has-older.is-open { background: #ecfdf5 !important; }
+.doc-table tbody tr.patient-group-row.has-older.is-open td:first-child { border-left: 3px solid var(--doc-primary); }
+.accordion-cue { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--doc-primary); margin-top: 2px; }
+.accordion-chevron { font-size: 16px; color: var(--doc-primary); transition: transform .2s ease; }
+.doc-table tbody tr.patient-group-row.is-open .accordion-chevron { transform: rotate(180deg); }
+.older-encounter-row { display: none; background: #f8fafc !important; }
+.older-encounter-row.is-expanded { display: table-row; background: #f8fafc !important; }
+.older-encounter-row:hover { background: #f1f5f9 !important; }
+.older-encounter-row td:first-child { border-left: 3px solid var(--doc-primary); }
+.older-encounter-row.older-last-row td { border-bottom: 2px solid #cbd5e1; }
+.older-visit-tag { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 600; background: #e2e8f0; color: #475569; margin-top: 3px; }
+.doc-btn-noshow { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: #fee2e2; color: #991b1b; border: none; cursor: pointer; transition: background .15s; text-decoration: none; }
+.doc-btn-noshow:hover { background: #fecaca; color: #7f1d1d; }
+@media (max-width: 991.98px) {
+  .doc-table thead th, .doc-table tbody td { padding: 10px 10px; }
+  .queue-tabs { -webkit-overflow-scrolling: touch; }
+}
+@media (max-width: 767.98px) {
+  .doc-header { padding: 16px 18px; margin-bottom: 16px; }
+  .tab-toolbar { padding: 12px 14px; }
+  .tab-search-wrap { max-width: 100%; width: 100%; }
+  .tab-filter { flex: 1 1 auto; min-width: 120px; }
+  .doc-table-wrap { overflow-x: visible; }
+  .doc-table, .doc-table tbody { display: block; width: 100%; }
+  .doc-table thead { display: none; }
+  .doc-table tbody tr.patient-group-row { display: block; border: 1px solid #e2e8f0; border-radius: 12px; margin: 10px 12px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.03); overflow: hidden; }
+  .doc-table tbody tr.patient-group-row.is-open { border-color: var(--doc-primary); border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: 0; }
+  .doc-table tbody tr.older-encounter-row.is-expanded { display: block; margin: 0 12px; border: 1px solid #cbd5e1; border-top: none; border-left: 3px solid var(--doc-primary); border-radius: 0; background: #f8fafc !important; overflow: hidden; }
+  .doc-table tbody tr.older-encounter-row.is-expanded.older-last-row { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; margin-bottom: 10px; }
+  .doc-table tbody tr.empty-row { display: block; }
+  .doc-table tbody td { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid #f1f5f9; text-align: right !important; max-width: none !important; width: 100%; }
+  .doc-table tbody td::before { content: attr(data-label); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #64748b; text-align: left; flex-shrink: 0; }
+  .doc-table tbody td.cell-patient { background: #fafcfb; justify-content: flex-start; text-align: left !important; border-bottom: 1px solid #e2e8f0; }
+  .doc-table tbody td.cell-patient::before { display: none; }
+  .doc-table tbody td.cell-actions { justify-content: flex-end; flex-wrap: wrap; border-bottom: none; background: #fafcfb; }
+  .doc-table tbody td.cell-actions::before { display: none; }
+  .doc-table tbody td.empty-cell { display: block; text-align: center !important; border-bottom: none; }
+  .doc-table tbody td.empty-cell::before { display: none; }
+}
 </style>
 
 <div class="doc-page">
@@ -97,6 +143,10 @@
     <button class="queue-tab" data-tab="completedToday" type="button">
       <span class="material-symbols-outlined" style="font-size:16px">check_circle</span> Completed
       <span class="tab-count" data-count="completedToday" style="background:#dcfce7;color:#059669">{{ $counts['completedToday'] }}</span>
+    </button>
+    <button class="queue-tab" data-tab="noShow" type="button">
+      <span class="material-symbols-outlined" style="font-size:16px">person_off</span> No Show
+      <span class="tab-count" data-count="noShow" style="background:#fee2e2;color:#ef4444">{{ $counts['noShow'] }}</span>
     </button>
   </div>
 
@@ -204,9 +254,59 @@
     <span class="tab-info" data-info="completedToday"></span>
   </div>
 
+  {{-- NO SHOW filters --}}
+  <div class="tab-toolbar" data-toolbar="noShow" style="display:none">
+    <div class="tab-search-wrap">
+      <span class="material-symbols-outlined">search</span>
+      <input type="text" class="tab-search-input" data-filter="search" placeholder="Search patient name or ID...">
+    </div>
+    <select class="tab-filter" data-filter="program"><option value="">All Programs</option>@foreach($programs as $id=>$name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
+    <select class="tab-filter" data-filter="per_page"><option value="15">15 / page</option><option value="25">25</option><option value="50">50</option></select>
+    <span class="tab-info" data-info="noShow"></span>
+  </div>
+
   {{-- Tab body + pagination --}}
   <div class="tab-body" id="tabBody"></div>
   <div class="tab-pagination" id="tabPagination"></div>
+</div>
+
+{{-- No Show Confirmation Modal --}}
+<div class="modal fade" id="noShowModal" tabindex="-1" aria-labelledby="noShowModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:none;box-shadow:0 20px 60px rgba(0,0,0,.15)">
+      <div class="modal-header border-0 pb-0" style="padding:24px 24px 12px">
+        <div class="d-flex align-items-center gap-3">
+          <div style="width:48px;height:48px;border-radius:12px;background:#fee2e2;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <span class="material-symbols-outlined" style="color:#ef4444;font-size:24px">person_off</span>
+          </div>
+          <div>
+            <h5 class="modal-title fw-bold mb-0" id="noShowModalLabel" style="font-size:16px;color:#1e293b">Mark as No Show?</h5>
+            <p class="mb-0" style="font-size:12px;color:#64748b">This will move the encounter to the No Show tab</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" style="padding:16px 24px 8px">
+        <div style="background:#fff8f8;border:1px solid #fecaca;border-radius:10px;padding:14px 16px;font-size:13px;color:#7f1d1d">
+          <strong id="noShowPatientName"></strong>
+          <span id="noShowVisitDate" style="color:#991b1b"></span>
+          did not report for consultation.
+          The encounter will be marked as <strong>No Show (Cancelled)</strong> and will no longer appear in the active queue.
+        </div>
+      </div>
+      <div class="modal-footer border-0" style="padding:16px 24px 24px;gap:8px">
+        <button type="button" class="doc-btn doc-btn-outline" data-bs-dismiss="modal">Cancel</button>
+        <form id="noShowForm" method="POST">
+          @csrf
+          <input type="hidden" name="return_tab" id="noShowReturnTab" value="triaged">
+          <button type="submit" class="doc-btn" style="background:#ef4444;color:#fff">
+            <span class="material-symbols-outlined" style="font-size:16px">person_off</span>
+            Confirm No Show
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
 </div>
 
 </div>

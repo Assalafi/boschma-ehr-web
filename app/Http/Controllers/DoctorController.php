@@ -48,7 +48,8 @@ class DoctorController extends Controller
         
         // In-progress consultations (started but not completed)
         $inProgressCount = ClinicalConsultation::whereHas('encounter', function($q) use ($facilityId) {
-                $q->where('facility_id', $facilityId);
+                $q->where('facility_id', $facilityId)
+                  ->where('status', '!=', Encounter::STATUS_CANCELLED);
             })
             ->where('status', ClinicalConsultation::STATUS_IN_PROGRESS)
             ->count();
@@ -142,10 +143,10 @@ class DoctorController extends Controller
         $base = Encounter::where('facility_id', $facilityId);
 
         $counts = [
-            'triaged'          => (clone $base)->whereIn('status', [Encounter::STATUS_TRIAGED, Encounter::STATUS_REGISTERED, Encounter::STATUS_WAITING])->where('status', '!=', Encounter::STATUS_COMPLETED)->whereDoesntHave('consultations', fn($q) => $q->whereNotIn('status', [ClinicalConsultation::STATUS_COMPLETED]))->whereHas('vitalSigns')->count(),
-            'inConsultation'   => (clone $base)->where('status', '!=', Encounter::STATUS_COMPLETED)->whereHas('consultations', fn($q) => $q->whereNotIn('status', [ClinicalConsultation::STATUS_COMPLETED]))->where('status', '!=', Encounter::STATUS_ADMITTED)->count(),
-            'awaitingLab'      => (clone $base)->where('status', '!=', Encounter::STATUS_COMPLETED)->whereHas('serviceOrders', fn($q) => $q->where('status', 'pending'))->count(),
-            'awaitingPharmacy' => (clone $base)->where('status', '!=', Encounter::STATUS_COMPLETED)->whereHas('consultations.prescriptions', fn($q) => $q->whereIn('status', [Prescription::STATUS_PENDING, Prescription::STATUS_PARTIAL]))->count(),
+            'triaged'          => (clone $base)->whereIn('status', [Encounter::STATUS_TRIAGED, Encounter::STATUS_REGISTERED, Encounter::STATUS_WAITING])->where('status', '!=', Encounter::STATUS_COMPLETED)->whereDoesntHave('consultations', fn($q) => $q->whereNotIn('status', [ClinicalConsultation::STATUS_COMPLETED]))->whereHas('vitalSigns')->distinct('patient_id')->count('patient_id'),
+            'inConsultation'   => (clone $base)->whereNotIn('status', [Encounter::STATUS_COMPLETED, Encounter::STATUS_CANCELLED, Encounter::STATUS_ADMITTED])->whereHas('consultations', fn($q) => $q->whereNotIn('status', [ClinicalConsultation::STATUS_COMPLETED]))->distinct('patient_id')->count('patient_id'),
+            'awaitingLab'      => (clone $base)->whereNotIn('status', [Encounter::STATUS_COMPLETED, Encounter::STATUS_CANCELLED])->whereHas('serviceOrders', fn($q) => $q->where('status', 'pending'))->distinct('patient_id')->count('patient_id'),
+            'awaitingPharmacy' => (clone $base)->whereNotIn('status', [Encounter::STATUS_COMPLETED, Encounter::STATUS_CANCELLED])->whereHas('consultations.prescriptions', fn($q) => $q->whereIn('status', [Prescription::STATUS_PENDING, Prescription::STATUS_PARTIAL]))->distinct('patient_id')->count('patient_id'),
             'admitted'         => (clone $base)->where('status', Encounter::STATUS_ADMITTED)
                                 ->where(function($q) use ($user, $doctorWardIds) {
                                     // Patients admitted by this doctor
@@ -161,7 +162,7 @@ class DoctorController extends Controller
                                         }
                                     });
                                 })
-                                ->count(),
+                                ->distinct('patient_id')->count('patient_id'),
             'referred'         => (clone $base)->where('status', Encounter::STATUS_REFERRED)
                                     ->whereDoesntHave('serviceReferrals', function($q) {
                                         $q->where('referral_type', 'patient')
@@ -169,8 +170,9 @@ class DoctorController extends Controller
                                               $sq->where('status', 'rejected')->orWhere('approval_status', 'rejected');
                                           });
                                     })
-                                    ->count(),
-            'rejected'         => (clone $base)->where(function($q) {
+                                    ->distinct('patient_id')->count('patient_id'),
+            'rejected'         => (clone $base)->where('status', '!=', Encounter::STATUS_CANCELLED)
+                                ->where(function($q) {
                                     $q->whereHas('serviceReferrals', function($sq) {
                                         $sq->where('referral_type', 'patient')
                                            ->where(function($ssq) {
@@ -180,9 +182,10 @@ class DoctorController extends Controller
                                     })
                                     ->orWhere('status', 'rejected')
                                     ->orWhere('outcome', 'Rejected');
-                                })->count(),
-            'followUp'         => (clone $base)->where('status', Encounter::STATUS_FOLLOW_UP)->count(),
-            'completedToday'   => (clone $base)->whereNotIn('status', [Encounter::STATUS_REFERRED, Encounter::STATUS_FOLLOW_UP, Encounter::STATUS_ADMITTED])->whereHas('consultations', fn($q) => $q->where('status', ClinicalConsultation::STATUS_COMPLETED)->whereDate('updated_at', today()))->count(),
+                                })->distinct('patient_id')->count('patient_id'),
+            'followUp'         => (clone $base)->where('status', Encounter::STATUS_FOLLOW_UP)->distinct('patient_id')->count('patient_id'),
+            'completedToday'   => (clone $base)->whereNotIn('status', [Encounter::STATUS_REFERRED, Encounter::STATUS_FOLLOW_UP, Encounter::STATUS_ADMITTED, Encounter::STATUS_CANCELLED])->whereHas('consultations', fn($q) => $q->where('status', ClinicalConsultation::STATUS_COMPLETED)->whereDate('updated_at', today()))->distinct('patient_id')->count('patient_id'),
+            'noShow'           => (clone $base)->where('status', Encounter::STATUS_CANCELLED)->where('outcome', 'No Show')->distinct('patient_id')->count('patient_id'),
         ];
 
         $programs = \App\Models\Program::orderBy('name')->pluck('name', 'id');
@@ -194,7 +197,7 @@ class DoctorController extends Controller
         return view('doctor.queue', compact('counts', 'programs', 'doctors', 'wards'));
     }
     /**
-     * AJAX - returns paginated, filtered HTML for one queue tab.
+     * AJAX - returns paginated, filtered HTML for one queue tab, grouped by patient.
      */
     public function queueTab(Request $request)
     {
@@ -202,15 +205,17 @@ class DoctorController extends Controller
         $facilityId = $user->facility_id;
         $tab = $request->get('tab', 'triaged');
         $perPage = min(max((int) $request->get('per_page', 15), 1), 100);
+        $page = max((int) $request->get('page', 1), 1);
         $search = trim($request->get('search', ''));
-        
+
         // Get doctor's assigned wards
         $doctorWardIds = $user->doctorWards()->pluck('wards.id')->toArray();
-        
-        $query = Encounter::with(['patient', 'vitalSigns', 'program', 'consultations', 'admission.ward', 'admission.bed'])->where('facility_id', $facilityId);
+
+        $query = Encounter::where('facility_id', $facilityId);
         if ($search) {
             $query->whereHas('patient', fn($q) => $q->search($search));
         }
+
         switch ($tab) {
             case 'triaged':
                 $query->whereIn('status', [Encounter::STATUS_TRIAGED, Encounter::STATUS_REGISTERED, Encounter::STATUS_WAITING])
@@ -219,31 +224,31 @@ class DoctorController extends Controller
                     ->whereHas('vitalSigns');
                 if ($request->filled('priority')) $query->whereHas('vitalSigns', fn($q) => $q->where('overall_priority', $request->priority));
                 if ($request->filled('program')) $query->where('program_id', $request->program);
-                $query->orderByRaw("(SELECT CASE WHEN LOWER(overall_priority) IN ('red','critical','high') THEN 1 WHEN LOWER(overall_priority) IN ('yellow','urgent','orange') THEN 2 ELSE 3 END FROM vital_signs WHERE encounter_id = encounters.id ORDER BY created_at DESC LIMIT 1)")->orderBy('created_at');
-                $partial = 'doctor.queue._triaged_table'; break;
+                $partial = 'doctor.queue._triaged_table';
+                break;
             case 'inConsultation':
-                $query->where('status', '!=', Encounter::STATUS_COMPLETED)
+                $query->whereNotIn('status', [Encounter::STATUS_COMPLETED, Encounter::STATUS_CANCELLED, Encounter::STATUS_ADMITTED])
                     ->whereHas('consultations', fn($q) => $q->whereNotIn('status', [ClinicalConsultation::STATUS_COMPLETED]));
                 if ($request->filled('program')) $query->where('program_id', $request->program);
-                $query->orderByDesc('updated_at');
-                $partial = 'doctor.queue._consultation_table'; break;
+                $partial = 'doctor.queue._consultation_table';
+                break;
             case 'awaitingLab':
-                $query->where('status', '!=', Encounter::STATUS_COMPLETED)
+                $query->whereNotIn('status', [Encounter::STATUS_COMPLETED, Encounter::STATUS_CANCELLED])
                     ->whereHas('serviceOrders.items');
                 if ($request->filled('program')) $query->where('program_id', $request->program);
-                $query->orderByDesc('updated_at');
-                $partial = 'doctor.queue._lab_table'; break;
+                $partial = 'doctor.queue._lab_table';
+                break;
             case 'awaitingPharmacy':
-                $query->where('status', '!=', Encounter::STATUS_COMPLETED)
+                $query->whereNotIn('status', [Encounter::STATUS_COMPLETED, Encounter::STATUS_CANCELLED])
                     ->whereHas('consultations.prescriptions');
                 if ($request->filled('program')) $query->where('program_id', $request->program);
-                $query->orderByDesc('updated_at');
-                $partial = 'doctor.queue._pharmacy_table'; break;
+                $partial = 'doctor.queue._pharmacy_table';
+                break;
             case 'admitted':
                 $query->where('status', Encounter::STATUS_ADMITTED);
                 if ($request->filled('program')) $query->where('program_id', $request->program);
                 if ($request->filled('ward')) $query->whereHas('admission', fn($q) => $q->where('ward_id', $request->ward));
-                
+
                 // Filter admitted patients: doctor can see patients they admitted OR patients in their assigned wards
                 $query->where(function($q) use ($user, $doctorWardIds) {
                     // Patients admitted by this doctor
@@ -259,9 +264,9 @@ class DoctorController extends Controller
                         }
                     });
                 });
-                
-                $query->orderByDesc('updated_at');
-                $partial = 'doctor.queue._admitted_table'; break;
+
+                $partial = 'doctor.queue._admitted_table';
+                break;
             case 'referred':
                 $query->where('status', Encounter::STATUS_REFERRED)
                     ->whereDoesntHave('serviceReferrals', function($q) {
@@ -271,48 +276,115 @@ class DoctorController extends Controller
                           });
                     });
                 if ($request->filled('program')) $query->where('program_id', $request->program);
-                $query->orderByDesc('updated_at');
-                $partial = 'doctor.queue._referred_table'; break;
+                $partial = 'doctor.queue._referred_table';
+                break;
             case 'rejected':
-                $query->where(function($q) {
-                    $q->whereHas('serviceReferrals', function($sq) {
-                        $sq->where('referral_type', 'patient')
-                           ->where(function($ssq) {
-                               $ssq->where('status', 'rejected')
-                                   ->orWhere('approval_status', 'rejected');
-                           });
-                    })
-                    ->orWhere('status', 'rejected')
-                    ->orWhere('outcome', 'Rejected');
-                });
+                $query->where('status', '!=', Encounter::STATUS_CANCELLED)
+                    ->where(function($q) {
+                        $q->whereHas('serviceReferrals', function($sq) {
+                            $sq->where('referral_type', 'patient')
+                               ->where(function($ssq) {
+                                   $ssq->where('status', 'rejected')
+                                       ->orWhere('approval_status', 'rejected');
+                               });
+                        })
+                        ->orWhere('status', 'rejected')
+                        ->orWhere('outcome', 'Rejected');
+                    });
                 if ($request->filled('program')) $query->where('program_id', $request->program);
-                $query->orderByDesc('updated_at');
-                $partial = 'doctor.queue._rejected_table'; break;
+                $partial = 'doctor.queue._rejected_table';
+                break;
             case 'followUp':
                 $query->where('status', Encounter::STATUS_FOLLOW_UP);
                 if ($request->filled('program')) $query->where('program_id', $request->program);
-                $query->orderByDesc('updated_at');
-                $partial = 'doctor.queue._followup_table'; break;
+                $partial = 'doctor.queue._followup_table';
+                break;
             case 'completedToday':
                 $dateFrom = $request->get('date_from', today()->format('Y-m-d'));
                 $dateTo = $request->get('date_to', today()->format('Y-m-d'));
-                $query->whereNotIn('status', [Encounter::STATUS_REFERRED, Encounter::STATUS_FOLLOW_UP, Encounter::STATUS_ADMITTED])
+                $query->whereNotIn('status', [Encounter::STATUS_REFERRED, Encounter::STATUS_FOLLOW_UP, Encounter::STATUS_ADMITTED, Encounter::STATUS_CANCELLED])
                     ->whereHas('consultations', function ($q) use ($dateFrom, $dateTo) {
-                    $q->where('status', ClinicalConsultation::STATUS_COMPLETED)->whereDate('updated_at', '>=', $dateFrom)->whereDate('updated_at', '<=', $dateTo);
-                });
+                        $q->where('status', ClinicalConsultation::STATUS_COMPLETED)->whereDate('updated_at', '>=', $dateFrom)->whereDate('updated_at', '<=', $dateTo);
+                    });
                 if ($request->filled('doctor')) $query->whereHas('consultations', fn($q) => $q->where('doctor_id', $request->doctor));
                 if ($request->filled('program')) $query->where('program_id', $request->program);
-                $query->orderByDesc('updated_at');
-                $partial = 'doctor.queue._completed_table'; break;
+                $partial = 'doctor.queue._completed_table';
+                break;
+            case 'noShow':
+                $query->where('status', Encounter::STATUS_CANCELLED)
+                    ->where('outcome', 'No Show');
+                if ($request->filled('program')) $query->where('program_id', $request->program);
+                $partial = 'doctor.queue._noshow_table';
+                break;
             default:
                 return response()->json(['error' => 'Invalid tab'], 400);
         }
-        $encounters = $query->paginate($perPage);
+
+        $totalGroups = (clone $query)->distinct('encounters.patient_id')->count('encounters.patient_id');
+        $totalEncounters = (clone $query)->count();
+        $lastPage = max((int) ceil($totalGroups / $perPage), 1);
+        $page = min($page, $lastPage);
+
+        $groupQuery = (clone $query)->select('encounters.patient_id')->groupBy('encounters.patient_id');
+        if ($tab === 'triaged') {
+            $groupQuery
+                ->selectRaw('MAX(encounters.created_at) as latest_created_at')
+                ->selectRaw("MIN((SELECT CASE WHEN LOWER(overall_priority) IN ('red','critical','high') THEN 1 WHEN LOWER(overall_priority) IN ('yellow','urgent','orange') THEN 2 ELSE 3 END FROM vital_signs WHERE encounter_id = encounters.id ORDER BY created_at DESC LIMIT 1)) as min_priority")
+                ->orderByRaw('COALESCE(min_priority, 3) ASC')
+                ->orderByDesc('latest_created_at');
+        } else {
+            $groupQuery
+                ->selectRaw('MAX(encounters.updated_at) as latest_updated_at')
+                ->orderByDesc('latest_updated_at');
+        }
+
+        $pagePatientIds = $groupQuery->forPage($page, $perPage)->pluck('patient_id')->all();
+
+        $patientGroups = collect();
+        if (!empty($pagePatientIds)) {
+            $encountersQuery = (clone $query)
+                ->with([
+                    'patient.beneficiary',
+                    'patient.spouse',
+                    'patient.child',
+                    'vitalSigns',
+                    'program',
+                    'consultations.doctor',
+                    'admission.ward',
+                    'admission.bed',
+                    'admission.admittedBy',
+                    'facilityClaim',
+                ])
+                ->whereIn('encounters.patient_id', $pagePatientIds);
+
+            if ($tab === 'triaged') {
+                $encountersQuery->orderByDesc('encounters.created_at')->orderByDesc('encounters.id');
+            } else {
+                $encountersQuery->orderByDesc('encounters.updated_at')->orderByDesc('encounters.created_at');
+            }
+
+            $grouped = $encountersQuery->get()->groupBy('patient_id');
+            foreach ($pagePatientIds as $pid) {
+                $items = $grouped->get($pid);
+                if ($items && $items->isNotEmpty()) {
+                    $patientGroups->push((object) [
+                        'patient_id' => $pid,
+                        'primary'    => $items->first(),
+                        'older'      => $items->slice(1)->values(),
+                        'total'      => $items->count(),
+                    ]);
+                }
+            }
+        }
+
+        $pageStartIndex = ($page - 1) * $perPage;
+
         return response()->json([
-            'html'  => view($partial, compact('encounters'))->render(),
-            'count' => $encounters->total(),
-            'pages' => $encounters->lastPage(),
-            'page'  => $encounters->currentPage(),
+            'html'             => view($partial, compact('patientGroups', 'pageStartIndex'))->render(),
+            'count'            => $totalGroups,
+            'total_encounters' => $totalEncounters,
+            'pages'            => $lastPage,
+            'page'             => $page,
         ]);
     }
 
@@ -360,16 +432,8 @@ class DoctorController extends Controller
             ->first();
         $rejectedReferralFacility = $rejectedReferral ? Facility::find($rejectedReferral->to_facility_id) : null;
         
-        // Get patient history (previous encounters)
-        $patientHistory = [];
-        if ($encounter->patient) {
-            $patientHistory = Encounter::with(['consultations.diagnoses', 'consultations.prescriptions.items', 'vitalSigns'])
-                ->where('patient_id', $encounter->patient->id)
-                ->where('id', '!=', $encounter->id)
-                ->latest()
-                ->take(5)
-                ->get();
-        }
+        // Patient history is lazy-loaded via AJAX when the doctor clicks "View Past Medical History"
+        $patientHistory = collect();
         
         // Get ICD codes for diagnosis selection
         // Use binary collation so '&' (ASCII 38) sorts before digits,
@@ -579,6 +643,7 @@ class DoctorController extends Controller
     {
         $request->validate([
             'presenting_complaints' => 'required|string',
+            'past_medical_history'  => 'nullable|string',
             'physical_examination'  => 'nullable|string',
             'provisional_diagnosis' => 'nullable|array',
         ]);
@@ -590,6 +655,7 @@ class DoctorController extends Controller
                 [
                     'doctor_id'             => Auth::id(),
                     'presenting_complaints' => $request->presenting_complaints,
+                    'past_medical_history'  => $request->past_medical_history,
                     'physical_examination'  => $request->physical_examination,
                     'status'                => ClinicalConsultation::STATUS_IN_PROGRESS,
                 ]
@@ -622,6 +688,7 @@ class DoctorController extends Controller
             // Also persist to session draft
             $draft = session('consultation_draft_' . $encounter->id, []);
             $draft['presenting_complaints'] = $request->presenting_complaints;
+            $draft['past_medical_history'] = $request->past_medical_history;
             $draft['physical_examination'] = $request->physical_examination;
             $draft['provisional_diagnosis'] = array_filter((array) $request->provisional_diagnosis);
             session(['consultation_draft_' . $encounter->id => $draft]);
@@ -632,6 +699,48 @@ class DoctorController extends Controller
             DB::rollBack();
             return response()->json(['error' => 'Failed to save: ' . $e->getMessage()], 500);
         }
+    }
+
+    /**
+     * Lazy-load past encounters, triage vitals, consultations, investigations, and prescriptions for a patient.
+     */
+    public function pastMedicalHistory(Encounter $encounter)
+    {
+        $patientId = $encounter->patient_id;
+        $totalCount = 0;
+        $pastEncounters = collect();
+
+        if ($patientId) {
+            $baseQuery = Encounter::where('patient_id', $patientId)
+                ->where('id', '!=', $encounter->id);
+
+            $totalCount = (clone $baseQuery)->count();
+
+            $pastEncounters = $baseQuery->with([
+                    'facility',
+                    'program',
+                    'vitalSigns.takenBy',
+                    'consultations.doctor',
+                    'consultations.diagnoses.icdCode',
+                    'consultations.prescriptions.items.drug',
+                    'consultations.procedures',
+                    'serviceOrders.items.serviceItem',
+                    'serviceOrders.items.latestResult.reportedBy',
+                    'admissions.ward',
+                    'admissions.bed',
+                    'serviceReferrals.toFacility',
+                    'serviceReferrals.serviceItem',
+                ])
+                ->orderByDesc('visit_date')
+                ->orderByDesc('created_at')
+                ->take(25)
+                ->get();
+        }
+
+        return response()->json([
+            'html'  => view('doctor.consultation._past_medical_history', compact('pastEncounters', 'totalCount'))->render(),
+            'count' => $totalCount,
+        ]);
     }
 
     /**
@@ -1359,6 +1468,7 @@ class DoctorController extends Controller
     {
         $request->validate([
             'presenting_complaints' => 'required|string',
+            'past_medical_history'  => 'nullable|string',
             'physical_examination'  => 'nullable|string',
             'clinical_note'         => 'nullable|string',
             'investigation_required'=> 'nullable|string',
@@ -1403,7 +1513,8 @@ class DoctorController extends Controller
                 'encounter_id'           => $encounter->id,
                 'doctor_id'              => Auth::id(),
                 'presenting_complaints'  => implode("\n", $historyParts),
-                'history_of_present_illness' => $request->past_medical_history,
+                'past_medical_history'   => $request->past_medical_history,
+                'history_of_present_illness' => $request->history_of_present_illness ?? $request->past_medical_history,
                 'physical_examination'   => implode("\n", $examParts),
                 'clinical_note'          => implode("\n", $treatmentNotes),
                 'investigation_required' => $invRequired,
@@ -1752,6 +1863,108 @@ class DoctorController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Failed to resume consultation: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Mark an encounter in the doctor queue as No Show (Cancelled).
+     */
+    public function markNoShow(Request $request, Encounter $encounter)
+    {
+        $facilityId = Auth::user()->facility_id;
+        if ((int) $encounter->facility_id !== (int) $facilityId) {
+            abort(403, 'Encounter not found for your facility.');
+        }
+
+        $allowedTabs = ['triaged', 'inConsultation', 'awaitingLab', 'awaitingPharmacy', 'admitted', 'referred', 'rejected', 'followUp', 'completedToday', 'noShow'];
+        $returnTab = in_array($request->input('return_tab'), $allowedTabs, true) ? $request->input('return_tab') : 'triaged';
+
+        if ($encounter->facilityClaim) {
+            return redirect()->route('doctor.queue', ['tab' => $returnTab])
+                ->with('error', 'Cannot mark as No Show: A claim has already been raised for this encounter.');
+        }
+
+        if ($encounter->status === Encounter::STATUS_COMPLETED) {
+            return redirect()->route('doctor.queue', ['tab' => $returnTab])
+                ->with('error', 'Cannot mark a completed encounter as No Show.');
+        }
+
+        DB::beginTransaction();
+        try {
+            $encounter->update([
+                'status'  => Encounter::STATUS_CANCELLED,
+                'outcome' => 'No Show',
+            ]);
+
+            EncounterAction::create([
+                'encounter_id' => $encounter->id,
+                'user_id'      => Auth::id(),
+                'action_type'  => ActionType::CONSULTATION,
+                'description'  => 'Patient marked as No Show by Dr. ' . Auth::user()->name . '.',
+                'action_time'  => now(),
+            ]);
+
+            DB::commit();
+
+            return redirect()->route('doctor.queue', ['tab' => $returnTab])
+                ->with('success', 'Patient marked as No Show and moved to the No Show tab.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return redirect()->route('doctor.queue', ['tab' => $returnTab])
+                ->with('error', 'Failed to mark as No Show: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Restore a No Show encounter back to the active queue.
+     */
+    public function restoreNoShow(Request $request, Encounter $encounter)
+    {
+        $facilityId = Auth::user()->facility_id;
+        if ((int) $encounter->facility_id !== (int) $facilityId) {
+            abort(403, 'Encounter not found for your facility.');
+        }
+
+        if ($encounter->facilityClaim) {
+            return redirect()->route('doctor.queue', ['tab' => 'noShow'])
+                ->with('error', 'Cannot restore: A claim has already been raised for this encounter.');
+        }
+
+        if ($encounter->status !== Encounter::STATUS_CANCELLED || $encounter->outcome !== 'No Show') {
+            return redirect()->route('doctor.queue', ['tab' => 'noShow'])
+                ->with('error', 'This encounter is not marked as No Show.');
+        }
+
+        $hasOpenConsultation = $encounter->consultations()
+            ->whereNotIn('status', [ClinicalConsultation::STATUS_COMPLETED])
+            ->exists();
+        $restoredStatus = $hasOpenConsultation
+            ? Encounter::STATUS_IN_CONSULTATION
+            : Encounter::STATUS_TRIAGED;
+
+        DB::beginTransaction();
+        try {
+            $encounter->update([
+                'status'  => $restoredStatus,
+                'outcome' => null,
+            ]);
+
+            EncounterAction::create([
+                'encounter_id' => $encounter->id,
+                'user_id'      => Auth::id(),
+                'action_type'  => ActionType::CONSULTATION,
+                'description'  => 'No Show encounter restored to ' . $restoredStatus . ' by Dr. ' . Auth::user()->name . '.',
+                'action_time'  => now(),
+            ]);
+
+            DB::commit();
+
+            return redirect()->route('doctor.queue', ['tab' => 'noShow'])
+                ->with('success', 'Encounter restored back to the active queue.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return redirect()->route('doctor.queue', ['tab' => 'noShow'])
+                ->with('error', 'Failed to restore No Show encounter: ' . $e->getMessage());
         }
     }
 

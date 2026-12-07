@@ -10,6 +10,7 @@
     if ($consultation) {
         $savedData = [
             'presenting_complaints' => $consultation->presenting_complaints,
+            'past_medical_history' => $consultation->past_medical_history,
             'physical_examination' => $consultation->physical_examination,
             'provisional_diagnosis' => $consultation->diagnoses->where('diagnosis_type', 'Provisional')->pluck('icd_code_id')->toArray(),
             'confirmed_diagnosis' => $consultation->diagnoses->where('diagnosis_type', 'Confirmed')->pluck('icd_code_id')->toArray(),

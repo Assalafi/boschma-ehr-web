@@ -140,6 +140,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/consultation/{encounter}/start/step/{step}', [DoctorController::class, 'startConsultation'])->name('consultation.start.step');
         Route::get('/consultation/drugs/search', [DoctorController::class, 'drugSearch'])->name('consultation.drugs.search');
                 Route::post('/consultation/{encounter}/update-clinical-assessment', [DoctorController::class, 'updateClinicalAssessment'])->name('consultation.update-clinical-assessment');
+        Route::get('/consultation/{encounter}/past-history', [DoctorController::class, 'pastMedicalHistory'])->name('consultation.past-history');
         Route::post('/consultation/{encounter}/update-confirmed-diagnosis', [DoctorController::class, 'updateConfirmedDiagnosis'])->name('consultation.update-confirmed-diagnosis');
         Route::post('/consultation/{encounter}/send-to-lab', [DoctorController::class, 'sendToLab'])->name('consultation.send-to-lab');
         Route::post('/consultation/{encounter}/send-to-pharmacy', [DoctorController::class, 'sendToPharmacy'])->name('consultation.send-to-pharmacy');
@@ -163,6 +164,8 @@ Route::post('/consultation/{encounter}/discharge', [DoctorController::class, 'di
         Route::post('/queue/{encounter}/restore', [DoctorController::class, 'restoreEncounter'])->name('queue.restore');
         Route::post('/queue/{encounter}/recall-referral', [DoctorController::class, 'recallReferral'])->name('queue.recall-referral');
         Route::post('/queue/{encounter}/resume-rejected', [DoctorController::class, 'resumeRejectedReferral'])->name('queue.resume-rejected');
+        Route::post('/queue/{encounter}/no-show', [DoctorController::class, 'markNoShow'])->name('queue.no-show');
+        Route::post('/queue/{encounter}/restore-no-show', [DoctorController::class, 'restoreNoShow'])->name('queue.restore-no-show');
         Route::get('/consultation-history', [DoctorController::class, 'consultationHistory'])->name('consultation.history');
         
         // Patient search & dashboard

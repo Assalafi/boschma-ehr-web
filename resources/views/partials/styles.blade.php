@@ -68,3 +68,4 @@
 <link rel="stylesheet" type="text/css" href="{{ url('/assets/css/jsvectormap.min.css') }}" />
 <link rel="stylesheet" type="text/css" href="{{ url('/assets/css/lightpick.css') }}" />
 <link rel="stylesheet" type="text/css" href="{{ url('/assets/scss/style.css') }}" />
+<link rel="stylesheet" type="text/css" href="{{ url('/assets/css/mobile-responsive.css') }}?v={{ filemtime(public_path('assets/css/mobile-responsive.css')) }}" />

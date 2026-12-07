@@ -27,9 +27,9 @@
 
 <!-- ======================= RECEPTIONIST OVERVIEW ======================= -->
 <h5 class="section-title"><span class="material-symbols-outlined">desk</span> Receptionist Overview</h5>
-<div class="row">
-    <div class="col-xxl-3 col-sm-6">
-        <div class="card bg-primary bg-opacity-10 border-0 rounded-3 mb-4">
+<div class="row g-3 mb-4">
+    <div class="col-6 col-sm-6 col-xxl-3">
+        <div class="card bg-primary bg-opacity-10 border-0 rounded-3 mb-0 h-100">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -44,8 +44,8 @@
         </div>
     </div>
     
-    <div class="col-xxl-3 col-sm-6">
-        <div class="card bg-warning bg-opacity-10 border-0 rounded-3 mb-4">
+    <div class="col-6 col-sm-6 col-xxl-3">
+        <div class="card bg-warning bg-opacity-10 border-0 rounded-3 mb-0 h-100">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -60,8 +60,8 @@
         </div>
     </div>
     
-    <div class="col-xxl-3 col-sm-6">
-        <div class="card bg-info bg-opacity-10 border-0 rounded-3 mb-4">
+    <div class="col-6 col-sm-6 col-xxl-3">
+        <div class="card bg-info bg-opacity-10 border-0 rounded-3 mb-0 h-100">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -77,11 +77,11 @@
     </div>
 
     <!-- Quick Actions for Receptionist -->
-    <div class="col-xxl-3 col-sm-6">
-        <a href="{{ route('receptionist.beneficiaries.search') }}" class="btn btn-outline-primary w-100 py-3 mb-2" style="height: calc(50% - 4px); display: flex; align-items: center; justify-content: center; gap: 8px;">
+    <div class="col-12 col-sm-6 col-xxl-3 d-flex flex-column gap-2">
+        <a href="{{ route('receptionist.beneficiaries.search') }}" class="btn btn-outline-primary w-100 py-3 flex-fill d-flex align-items-center justify-content-center gap-2">
             <span class="material-symbols-outlined">search</span> Search Beneficiary
         </a>
-        <a href="{{ route('receptionist.encounters.index') }}" class="btn btn-primary w-100 py-3 mt-2" style="height: calc(50% - 4px); display: flex; align-items: center; justify-content: center; gap: 8px;">
+        <a href="{{ route('receptionist.encounters.index') }}" class="btn btn-primary w-100 py-3 flex-fill d-flex align-items-center justify-content-center gap-2">
             <span class="material-symbols-outlined">list_alt</span> Today's Queue
         </a>
     </div>
@@ -90,9 +90,9 @@
 
 <!-- ======================= NURSE OVERVIEW ======================= -->
 <h5 class="section-title mt-2"><span class="material-symbols-outlined">medical_services</span> Nurse Station Overview</h5>
-<div class="row">
-    <div class="col-xxl-3 col-sm-6">
-        <div class="card bg-warning bg-opacity-10 border-0 rounded-3 mb-4">
+<div class="row g-3 mb-4">
+    <div class="col-6 col-sm-6 col-xxl-3">
+        <div class="card bg-warning bg-opacity-10 border-0 rounded-3 mb-0 h-100">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -107,8 +107,8 @@
         </div>
     </div>
     
-    <div class="col-xxl-3 col-sm-6">
-        <div class="card bg-success bg-opacity-10 border-0 rounded-3 mb-4">
+    <div class="col-6 col-sm-6 col-xxl-3">
+        <div class="card bg-success bg-opacity-10 border-0 rounded-3 mb-0 h-100">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -123,8 +123,8 @@
         </div>
     </div>
     
-    <div class="col-xxl-3 col-sm-6">
-        <div class="card bg-danger bg-opacity-10 border-0 rounded-3 mb-4">
+    <div class="col-6 col-sm-6 col-xxl-3">
+        <div class="card bg-danger bg-opacity-10 border-0 rounded-3 mb-0 h-100">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -140,22 +140,22 @@
     </div>
     
     <!-- Quick Actions for Nurse -->
-    <div class="col-xxl-3 col-sm-6">
-        <a href="{{ route('nurse.triage.index') }}" class="btn btn-warning text-dark w-100 py-3 mb-2 border-0" style="height: calc(50% - 4px); display: flex; align-items: center; justify-content: center; gap: 8px;">
+    <div class="col-12 col-sm-6 col-xxl-3 d-flex flex-column gap-2">
+        <a href="{{ route('nurse.triage.index') }}" class="btn btn-warning text-dark w-100 py-3 border-0 flex-fill d-flex align-items-center justify-content-center gap-2">
             <span class="material-symbols-outlined">monitor_heart</span> Start Triage
         </a>
-        <a href="{{ route('nurse.admitted.index') }}" class="btn btn-info text-dark w-100 py-3 mt-2 border-0" style="height: calc(50% - 4px); display: flex; align-items: center; justify-content: center; gap: 8px;">
+        <a href="{{ route('nurse.admitted.index') }}" class="btn btn-info text-dark w-100 py-3 border-0 flex-fill d-flex align-items-center justify-content-center gap-2">
             <span class="material-symbols-outlined">local_hospital</span> Admitted Patients ({{ $currentAdmissions ?? 0 }})
         </a>
     </div>
 </div>
 
 <!-- ======================= ACTIVE LISTS ======================= -->
-<div class="row">
+<div class="row g-3">
     <!-- Today's Encounters (Receptionist View) -->
     <div class="col-lg-6">
-        <div class="card border-0 rounded-3 mb-4 h-100">
-            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center p-4">
+        <div class="card border-0 rounded-3 mb-0 h-100">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2 p-4">
                 <h5 class="mb-0 fw-semibold">Reception: Today's Queue</h5>
                 <a href="{{ route('receptionist.encounters.index') }}" class="btn btn-sm btn-outline-primary">View All</a>
             </div>
@@ -211,8 +211,8 @@
 
     <!-- Recent Triage (Nurse View) -->
     <div class="col-lg-6">
-        <div class="card border-0 rounded-3 mb-4 h-100">
-            <div class="card-header bg-white border-bottom p-4 d-flex justify-content-between align-items-center">
+        <div class="card border-0 rounded-3 mb-0 h-100">
+            <div class="card-header bg-white border-bottom p-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h5 class="mb-0 fw-semibold">Nurse: Recent Triage Activity</h5>
                 <a href="{{ route('nurse.triage.history') }}" class="btn btn-sm btn-outline-primary">View All</a>
             </div>

@@ -21,7 +21,7 @@
 <div class="card border-0 rounded-3 shadow-sm mb-4">
   <div class="card-body p-0">
     <div class="d-flex flex-wrap align-items-stretch">
-      <div class="d-flex align-items-center gap-3 p-4 border-end" style="min-width:260px">
+      <div class="patient-hero-info d-flex align-items-center gap-3 p-4 border-end" style="min-width:260px">
         @if($photo)
           <img src="{{ $photo }}" class="rounded-circle object-fit-cover border border-3 border-primary" width="70" height="70" alt="">
         @else
@@ -40,7 +40,7 @@
         </div>
       </div>
       @php $tiles=[['event_note','Total Visits',$stats['total_visits'],'primary'],['calendar_today','Last Visit',$stats['last_visit']?\Carbon\Carbon::parse($stats['last_visit'])->format('d M Y'):'—','info'],['medication','Active Rx',$stats['active_rx'],$stats['active_rx']>0?'warning':'secondary'],['biotech','Pending Lab',$stats['pending_lab'],$stats['pending_lab']>0?'danger':'secondary'],['diagnosis','Diagnoses',$stats['total_diagnoses'],'success'],['event_upcoming','Follow-up',$stats['follow_up']?\Carbon\Carbon::parse($stats['follow_up'])->format('d M Y'):'—','secondary']]; @endphp
-      <div class="d-flex flex-wrap flex-grow-1">
+      <div class="patient-hero-tiles d-flex flex-wrap flex-grow-1">
       @foreach($tiles as [$icon,$label,$val,$c])
         <div class="d-flex flex-column align-items-center justify-content-center text-center px-3 py-3 border-end" style="flex:1;min-width:90px">
           <span class="material-symbols-outlined text-{{ $c }} mb-1" style="font-size:20px">{{ $icon }}</span>
@@ -49,7 +49,7 @@
         </div>
       @endforeach
       </div>
-      <div class="d-flex flex-column justify-content-center gap-2 px-3">
+      <div class="patient-hero-actions d-flex flex-column justify-content-center gap-2 px-3">
         @if($openEnc)
         <a href="{{ route('doctor.consultation.start',$openEnc) }}" class="btn btn-primary btn-sm text-nowrap">
           <span class="material-symbols-outlined align-middle me-1" style="font-size:14px">{{ $activeConsultations->isNotEmpty()?'play_arrow':'add' }}</span>{{ $activeConsultations->isNotEmpty()?'Continue':'Consult' }}</a>
@@ -59,7 +59,7 @@
     </div>
   </div>
 </div>
-<ul class="nav nav-tabs" id="pTabs">
+<ul class="nav nav-tabs mobile-scroll-tabs" id="pTabs">
   <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#t-overview"><span class="material-symbols-outlined align-middle me-1" style="font-size:15px">dashboard</span>Overview</a></li>
   <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#t-consult"><span class="material-symbols-outlined align-middle me-1" style="font-size:15px">stethoscope</span>Consultations <span class="badge bg-primary ms-1">{{ $allConsultations->count() }}</span></a></li>
   <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#t-lab"><span class="material-symbols-outlined align-middle me-1" style="font-size:15px">biotech</span>Lab @if($stats['pending_lab'])<span class="badge bg-danger ms-1">{{ $stats['pending_lab'] }}</span>@endif</a></li>
@@ -67,7 +67,7 @@
   <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#t-vitals"><span class="material-symbols-outlined align-middle me-1" style="font-size:15px">monitor_heart</span>Vitals <span class="badge bg-secondary ms-1">{{ $allVitals->count() }}</span></a></li>
   <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#t-encounters"><span class="material-symbols-outlined align-middle me-1" style="font-size:15px">event_note</span>Encounters <span class="badge bg-secondary ms-1">{{ $encounters->count() }}</span></a></li>
 </ul>
-<div class="tab-content border border-top-0 rounded-bottom-3 bg-white shadow-sm p-4">
+<div class="tab-content border border-top-0 rounded-bottom-3 bg-white shadow-sm p-3 p-md-4">
 {{-- OVERVIEW --}}
 <div class="tab-pane fade show active" id="t-overview">
   <div class="row g-4">

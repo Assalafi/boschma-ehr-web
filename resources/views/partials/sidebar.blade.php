@@ -1,16 +1,15 @@
 <div class="sidebar-area" id="sidebar-area">
-    <div class="logo position-relative">
-        <center>
-        <a href="{{ route('dashboard') }}" class="d-block text-decoration-none position-relative">
-            <img style="width: 80px" src="/assets/images/logo.png" alt="logo-icon">
+    <div class="logo d-flex align-items-center justify-content-between px-3 py-3 position-relative">
+        <a href="{{ route('dashboard') }}" class="d-inline-flex align-items-center text-decoration-none position-relative">
+            <img style="width: 72px; height: auto;" src="/assets/images/logo.png" alt="logo-icon">
         </a>
         <button
-            class="sidebar-burger-menu bg-transparent p-0 border-0 opacity-0 z-n1 position-absolute top-50 end-0 translate-middle-y"
-            id="sidebar-burger-menu">
-            <i data-feather="x"></i>
+            type="button"
+            class="sidebar-burger-menu bg-transparent p-0 border-0 opacity-0 z-n1"
+            id="sidebar-burger-menu"
+            aria-label="Close sidebar">
+            <span class="material-symbols-outlined">close</span>
         </button>
-
-        </center>
     </div>
 
     <aside id="layout-menu" class="layout-menu menu-vertical menu active" data-simplebar>

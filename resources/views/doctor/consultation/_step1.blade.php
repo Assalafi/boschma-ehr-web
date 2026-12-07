@@ -55,8 +55,58 @@
     </div>
     @endif
 <div class="step-pane" id="step1">
-    <h4 class="fw-bold mb-1" style="color:#016634">Clinical Assessment</h4>
-    <p class="text-muted small mb-4">Record patient history, examination findings, and provisional diagnosis</p>
+    <div class="d-flex justify-content-between align-items-start align-items-sm-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-1" style="color:#016634">Clinical Assessment</h4>
+            <p class="text-muted small mb-0">Record patient history, examination findings, and provisional diagnosis</p>
+        </div>
+        <button type="button" id="viewPmhBtn" class="btn btn-sm d-inline-flex align-items-center gap-2"
+            onclick="togglePastMedicalHistory()"
+            style="background:#f8fafc;color:#334155;border:1px solid #cbd5e1;border-radius:8px;padding:7px 13px;font-size:13px;font-weight:600">
+            <span class="material-symbols-outlined" style="font-size:17px;color:#475569">history</span>
+            <span id="viewPmhBtnText">View Past Medical History</span>
+            <span class="material-symbols-outlined" id="viewPmhChevron" style="font-size:17px;color:#64748b;transition:transform .2s ease">expand_more</span>
+        </button>
+    </div>
+
+    <!-- Collapsible Lazy-Loaded Past Medical History Drawer (Distinct Slate Timeline Sheet) -->
+    <div id="pastMedicalHistoryPanel" class="pmh-sheet"
+         style="display:none;background:#f1f5f9;border:1px solid #cbd5e1;border-left:4px solid #334155;border-radius:10px;padding:14px 16px;margin-bottom:18px">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-2 mb-2" style="border-bottom:1px solid #dce3ec">
+            <div class="d-flex align-items-center gap-2">
+                <span class="material-symbols-outlined" style="font-size:17px;color:#334155">history</span>
+                <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#334155">Past Medical History</span>
+                <span id="pmhCountBadge" style="display:none;font-size:11px;font-weight:600;color:#64748b"></span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="refreshPmhBtn"
+                    onclick="loadPastMedicalHistory(true)"
+                    style="background:transparent;border:none;padding:2px 6px;font-size:12px;font-weight:600;color:#475569;display:inline-flex;align-items:center;gap:3px;cursor:pointer">
+                    <span class="material-symbols-outlined" style="font-size:15px">refresh</span> Refresh
+                </button>
+                <button type="button"
+                    onclick="togglePastMedicalHistory()"
+                    style="background:transparent;border:none;padding:2px 6px;font-size:12px;font-weight:600;color:#64748b;display:inline-flex;align-items:center;gap:2px;cursor:pointer">
+                    <span class="material-symbols-outlined" style="font-size:15px">close</span> Close
+                </button>
+            </div>
+        </div>
+        <div id="pastMedicalHistoryContent" style="max-height:480px;overflow-y:auto;padding-right:4px"></div>
+    </div>
+
+    <!-- Past Medical History -->
+    <div class="consult-card">
+        <div class="consult-card-header">
+            <span class="material-symbols-outlined" style="font-size:20px">medical_information</span>
+            Past Medical History
+            <span class="badge ms-auto" style="background:#e8f0ee;color:#016634">Optional</span>
+        </div>
+        <div class="p-3">
+            <textarea name="past_medical_history" id="past_medical_history" class="form-control border-0 bg-light rounded-3" rows="3"
+                placeholder="Document chronic illnesses (e.g., hypertension, diabetes, asthma), previous hospitalizations, surgeries, drug allergies..."
+                style="resize:vertical">{{ old('past_medical_history', $savedData['past_medical_history'] ?? '') }}</textarea>
+        </div>
+    </div>
 
     <!-- History -->
     <div class="consult-card">
@@ -118,7 +168,89 @@
 
 <script>
 const _step1SaveUrl = '{{ route("doctor.consultation.update-clinical-assessment", $encounter) }}';
+const _pmhFetchUrl  = '{{ route("doctor.consultation.past-history", $encounter) }}';
 const _step1Csrf   = document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}';
+
+let _pmhLoaded = false;
+let _pmhLoading = false;
+let _pmhOpen = false;
+
+function togglePastMedicalHistory() {
+    const panel = document.getElementById('pastMedicalHistoryPanel');
+    const chevron = document.getElementById('viewPmhChevron');
+    const btnText = document.getElementById('viewPmhBtnText');
+    if (!panel) return;
+
+    _pmhOpen = !_pmhOpen;
+    panel.style.display = _pmhOpen ? 'block' : 'none';
+    if (chevron) chevron.style.transform = _pmhOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    if (btnText) btnText.textContent = _pmhOpen ? 'Hide Past Medical History' : 'View Past Medical History';
+
+    if (_pmhOpen && !_pmhLoaded && !_pmhLoading) {
+        loadPastMedicalHistory(false);
+    }
+}
+
+async function loadPastMedicalHistory(forceRefresh = false) {
+    const content = document.getElementById('pastMedicalHistoryContent');
+    const badge = document.getElementById('pmhCountBadge');
+    const refreshBtn = document.getElementById('refreshPmhBtn');
+    if (!content || _pmhLoading) return;
+    if (_pmhLoaded && !forceRefresh) return;
+
+    _pmhLoading = true;
+    if (refreshBtn) refreshBtn.disabled = true;
+    content.innerHTML = `
+        <div class="text-center py-4">
+            <div class="spinner-border text-secondary mb-2" role="status" style="width:1.75rem;height:1.75rem">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <div class="text-muted small fw-medium">Loading past medical history...</div>
+        </div>
+    `;
+
+    try {
+        const res = await fetch(_pmhFetchUrl, {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        });
+        if (!res.ok) throw new Error('Server error (' + res.status + ')');
+        const data = await res.json();
+        content.innerHTML = data.html || '<p class="text-muted text-center mb-0 py-3">No past medical history found.</p>';
+        if (badge) {
+            const c = data.count ?? 0;
+            badge.textContent = `(${c} ${c === 1 ? 'visit' : 'visits'})`;
+            badge.style.display = 'inline';
+        }
+        _pmhLoaded = true;
+    } catch (e) {
+        _pmhLoaded = false;
+        content.innerHTML = `
+            <div class="alert alert-danger d-flex align-items-center justify-content-between gap-2 mb-0">
+                <span><span class="material-symbols-outlined align-middle me-1" style="font-size:18px">error</span> Failed to load past medical history.</span>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="loadPastMedicalHistory(true)">Retry</button>
+            </div>
+        `;
+    } finally {
+        _pmhLoading = false;
+        if (refreshBtn) refreshBtn.disabled = false;
+    }
+}
+
+document.getElementById('pastMedicalHistoryContent')?.addEventListener('click', function(e) {
+    const header = e.target.closest('[data-pmh-toggle]');
+    if (!header || e.target.closest('a, button')) return;
+    const targetId = header.getAttribute('data-pmh-toggle');
+    const body = document.getElementById(targetId);
+    if (!body) return;
+    const isHidden = body.style.display === 'none';
+    body.style.display = isHidden ? 'block' : 'none';
+    const chev = header.querySelector('.pmh-enc-chevron');
+    if (chev) chev.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+});
 
 async function updateClinicalAssessment() {
     const btn = document.getElementById('step1SaveBtn');
@@ -128,11 +260,14 @@ async function updateClinicalAssessment() {
         return;
     }
 
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
+    }
 
     const body = new FormData();
     body.append('presenting_complaints', complaints);
+    body.append('past_medical_history', document.getElementById('past_medical_history')?.value || '');
     body.append('physical_examination', document.getElementById('physical_examination')?.value || '');
     _provSelected.forEach(id => body.append('provisional_diagnosis[]', id));
 
@@ -148,8 +283,10 @@ async function updateClinicalAssessment() {
     } catch (e) {
         _showToast('danger', e.message || 'Failed to save assessment.');
     } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span class="material-symbols-outlined align-middle me-1" style="font-size:16px">save</span> Save';
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<span class="material-symbols-outlined align-middle me-1" style="font-size:16px">save</span> Save';
+        }
     }
 }
 
@@ -169,13 +306,14 @@ async function saveAndContinueStep1() {
     }
 
     // Show loading state
-    const btn = event.target;
+    const btn = event.target.closest('button');
     const originalContent = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
 
     const body = new FormData();
     body.append('presenting_complaints', complaints);
+    body.append('past_medical_history', document.getElementById('past_medical_history')?.value || '');
     body.append('physical_examination', physicalExam);
     _provSelected.forEach(id => body.append('provisional_diagnosis[]', id));
 

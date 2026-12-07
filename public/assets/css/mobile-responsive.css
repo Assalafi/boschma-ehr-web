@@ -1,0 +1,392 @@
+/* ==========================================================================
+   BOSCHMA EHR — Global Mobile & Tablet Dashboard Layout Responsiveness
+   ========================================================================== */
+
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+.main-wrapper {
+  width: 100%;
+  min-width: 0;
+}
+
+.main-content {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+.main-content-inner {
+  min-width: 0;
+  width: 100%;
+}
+
+.header-area.sticky {
+  z-index: 1020;
+}
+
+/* Header Single-Row Flex Bar */
+.header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.header-facility-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+
+.header-burger-menu,
+.right-header-content .switch-toggle,
+.right-header-content .notifications .btn-secondary {
+  min-width: 36px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+
+.right-header-content {
+  flex-shrink: 0;
+}
+
+.header-profile-meta {
+  max-width: 180px;
+  min-width: 0;
+}
+
+.right-header-content .header-right-item .admin-profile .dropdown-menu {
+  width: min(290px, calc(100vw - 24px)) !important;
+  min-width: 240px !important;
+  max-width: calc(100vw - 24px) !important;
+  padding: 16px 20px !important;
+  overflow: hidden;
+  right: 0 !important;
+  left: auto !important;
+}
+
+.right-header-content .header-right-item .admin-profile .dropdown-menu .info {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.right-header-content .header-right-item .admin-profile .dropdown-menu .info h6,
+.right-header-content .header-right-item .admin-profile .dropdown-menu .info span {
+  white-space: normal !important;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.right-header-content .header-right-item .notifications.dropdown .dropdown-menu {
+  width: min(300px, calc(100vw - 24px)) !important;
+  max-width: calc(100vw - 24px) !important;
+  right: 0 !important;
+  left: auto !important;
+}
+
+/* Sidebar Close Button & Backdrop */
+.sidebar-backdrop {
+  display: none;
+}
+
+.sidebar-area .sidebar-burger-menu {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: #475569;
+  cursor: pointer;
+}
+
+@media (min-width: 1200px) {
+  .sidebar-backdrop {
+    display: none !important;
+  }
+}
+
+/* Tablet & Mobile Off-Canvas Sidebar Drawer */
+@media (max-width: 1199.98px) {
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .sidebar-area {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: -320px !important;
+    width: 280px !important;
+    max-width: 85vw !important;
+    height: 100dvh !important;
+    z-index: 1050 !important;
+    padding-bottom: 0 !important;
+    transition: left 0.25s ease, box-shadow 0.25s ease !important;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar-area .logo {
+    padding: 14px 18px !important;
+    flex-shrink: 0;
+  }
+
+  .sidebar-area .layout-menu {
+    flex: 1 1 auto;
+    height: auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 18px 40px !important;
+  }
+
+  .sidebar-area .layout-menu .menu-item {
+    margin-bottom: 8px !important;
+  }
+
+  .sidebar-area .layout-menu .menu-item .menu-link {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 10px 12px !important;
+  }
+
+  body[sidebar-data-theme="sidebar-hide"] .sidebar-area {
+    left: 0 !important;
+    box-shadow: 4px 0 28px rgba(15, 23, 42, 0.25) !important;
+  }
+
+  body[sidebar-data-theme="sidebar-hide"] .sidebar-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  body[sidebar-data-theme="sidebar-hide"] .sidebar-area .sidebar-burger-menu {
+    opacity: 1 !important;
+    z-index: 2 !important;
+    pointer-events: auto;
+    position: static !important;
+    transform: none !important;
+  }
+
+  body.mobile-sidebar-open {
+    overflow: hidden;
+  }
+
+  .main-content {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+}
+
+/* Mobile Layout & Dashboard Cards (<= 767.98px) */
+@media (max-width: 767.98px) {
+  body.boxed-size > .container-fluid {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .header-area {
+    padding: 10px 12px !important;
+    margin-bottom: 12px !important;
+    border-radius: 0 0 12px 12px !important;
+  }
+
+  .header-facility-title {
+    font-size: 13.5px;
+  }
+
+  .right-header-content .header-right-item {
+    margin-right: 0 !important;
+  }
+
+  .header-area .dropdown-menu.dropdown-lg {
+    width: min(320px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+
+  /* Compact Gradient Role Banners */
+  .page-header,
+  .doc-header,
+  .pharm-header,
+  .lab-header,
+  .rad-header {
+    padding: 16px 18px !important;
+    border-radius: 12px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .page-header h3,
+  .doc-header h4,
+  .pharm-header h4,
+  .lab-header h4,
+  .rad-header h4 {
+    font-size: 1.15rem !important;
+  }
+
+  /* Compact Custom Stat Cards (Doctor, Pharmacy, Lab, Rad) */
+  .stat-card {
+    padding: 14px 12px !important;
+    gap: 10px !important;
+    border-radius: 12px !important;
+  }
+
+  .stat-icon {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 10px !important;
+  }
+
+  .stat-icon .material-symbols-outlined {
+    font-size: 20px !important;
+  }
+
+  .stat-label {
+    font-size: 10.5px !important;
+    letter-spacing: 0.25px !important;
+  }
+
+  .stat-value {
+    font-size: 20px !important;
+    word-break: break-word;
+  }
+
+  .pharm-revenue-val {
+    font-size: 16px !important;
+  }
+
+  /* Compact Action Cards */
+  .action-card {
+    padding: 14px 10px !important;
+    gap: 8px !important;
+    border-radius: 12px !important;
+  }
+
+  .action-card .action-icon {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 12px !important;
+  }
+
+  .action-card .action-icon .material-symbols-outlined {
+    font-size: 22px !important;
+  }
+
+  .action-card .action-label {
+    font-size: 12px !important;
+  }
+
+  .action-card .action-desc {
+    font-size: 10.5px !important;
+  }
+
+  /* Compact Bootstrap Cards (Nurse, Receptionist, Admin, Dual Role) */
+  .card-header.p-4,
+  .card-body.p-4 {
+    padding: 14px !important;
+  }
+
+  .doc-card-header,
+  .overview-header {
+    padding: 12px 14px !important;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .section-title {
+    margin-bottom: 12px !important;
+    font-size: 12px !important;
+  }
+
+  /* Smooth Horizontal Scroll for Tables & Tabs */
+  .table-responsive {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .table-responsive table th {
+    white-space: nowrap;
+  }
+
+  .mobile-scroll-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .mobile-scroll-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-scroll-tabs .nav-link {
+    white-space: nowrap;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  /* Patient Dashboard Hero Stacking */
+  .patient-hero-info {
+    width: 100%;
+    min-width: 0 !important;
+    border-end: none !important;
+    border-right: none !important;
+    border-bottom: 1px solid #dee2e6;
+    padding: 16px !important;
+  }
+
+  .patient-hero-tiles {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .patient-hero-tiles > div {
+    min-width: 0 !important;
+    border-bottom: 1px solid #f1f5f9;
+    padding: 12px 8px !important;
+  }
+
+  .patient-hero-actions {
+    width: 100%;
+    flex-direction: row !important;
+    justify-content: flex-end !important;
+    padding: 12px 16px !important;
+    border-top: 1px solid #f1f5f9;
+  }
+}
+
+@media (max-width: 479.98px) {
+  .patient-hero-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+

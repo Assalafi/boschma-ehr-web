@@ -135,6 +135,21 @@
     <div class="doc-card">
       <div class="doc-card-header"><span class="material-symbols-outlined" style="font-size:16px;color:var(--doc-primary)">stethoscope</span> Clinical Assessment</div>
       <div class="section-body">
+        @if($consultation->past_medical_history)
+        <!-- Past Medical History -->
+        <div style="margin-bottom:24px; padding-bottom:16px; border-bottom:1px solid #e2e8f0">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px">
+            <span class="material-symbols-outlined" style="font-size:18px; color:var(--doc-primary)">medical_information</span>
+            <div class="section-title-inline" style="margin:0; padding:0">Past Medical History</div>
+          </div>
+          <div style="background:#f0fdf4; border-left:4px solid var(--doc-primary); padding:12px 16px; border-radius:6px; margin-top:8px">
+            <p style="color:#334155; line-height:1.6; margin:0; font-size:13px">
+              {!! nl2br(e($consultation->past_medical_history)) !!}
+            </p>
+          </div>
+        </div>
+        @endif
+
         <!-- History Taking -->
         <div style="margin-bottom:24px; padding-bottom:16px; border-bottom:1px solid #e2e8f0">
           <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px">

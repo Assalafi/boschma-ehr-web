@@ -55,7 +55,7 @@
     ];
     @endphp
     @foreach($tiles as [$label,$val,$color,$bg,$icon,$link])
-    <div class="col-xxl-2 col-md-4 col-sm-6">
+    <div class="col-6 col-sm-6 col-md-4 col-xxl-2">
         <a href="{{ $link }}" class="stat-card">
             <div class="stat-icon" style="background:{{ $bg }}">
                 <span class="material-symbols-outlined" style="color:{{ $color }}">{{ $icon }}</span>
@@ -82,7 +82,7 @@
             ];
             @endphp
             @foreach($actions as [$lbl,$desc,$color,$bg,$icon,$link])
-            <div class="col-sm-6">
+            <div class="col-6 col-sm-6">
                 <a href="{{ $link }}" class="action-card">
                     <div class="action-icon" style="background:{{ $bg }}">
                         <span class="material-symbols-outlined" style="color:{{ $color }}">{{ $icon }}</span>

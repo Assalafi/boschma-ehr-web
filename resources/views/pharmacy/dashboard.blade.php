@@ -36,16 +36,16 @@
     </ol>
   </nav>
   <h4 class="mb-1">Pharmacy Dashboard</h4>
-  <p style="font-size:13px;color:rgba(255,255,255,.7);margin-bottom:0">
-    <span class="material-symbols-outlined align-middle me-1" style="font-size:15px">calendar_today</span>{{ now()->format('l, d M Y') }}
-    <span class="mx-2" style="opacity:.3">|</span>
-    <span class="material-symbols-outlined align-middle me-1" style="font-size:15px">schedule</span>{{ now()->format('H:i') }}
+  <p class="d-flex flex-wrap align-items-center gap-2 mb-0" style="font-size:13px;color:rgba(255,255,255,.7)">
+    <span><span class="material-symbols-outlined align-middle me-1" style="font-size:15px">calendar_today</span>{{ now()->format('l, d M Y') }}</span>
+    <span class="d-none d-sm-inline" style="opacity:.3">|</span>
+    <span><span class="material-symbols-outlined align-middle me-1" style="font-size:15px">schedule</span>{{ now()->format('H:i') }}</span>
   </p>
 </div>
 
 {{-- Stats --}}
 <div class="row g-3 mb-4">
-  <div class="col-xl-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-xl-3">
     <div class="stat-card">
       <div class="stat-icon" style="background:#fef3c7">
         <span class="material-symbols-outlined" style="color:#d97706">prescriptions</span>
@@ -57,7 +57,7 @@
       </div>
     </div>
   </div>
-  <div class="col-xl-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-xl-3">
     <div class="stat-card">
       <div class="stat-icon" style="background:#dcfce7">
         <span class="material-symbols-outlined" style="color:#059669">check_circle</span>
@@ -69,19 +69,19 @@
       </div>
     </div>
   </div>
-  <div class="col-xl-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-xl-3">
     <div class="stat-card">
       <div class="stat-icon" style="background:#dbeafe">
         <span class="material-symbols-outlined" style="color:#2563eb">payments</span>
       </div>
-      <div>
+      <div class="min-w-0">
         <div class="stat-label">Today's Revenue</div>
-        <div class="stat-value" style="font-size:22px">₦ {{ number_format($todayRevenue ?? 0, 2) }}</div>
+        <div class="stat-value pharm-revenue-val" style="font-size:22px">₦ {{ number_format($todayRevenue ?? 0, 2) }}</div>
         <span class="stat-link" style="color:#2563eb;cursor:default">From dispenses</span>
       </div>
     </div>
   </div>
-  <div class="col-xl-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-xl-3">
     <div class="stat-card">
       <div class="stat-icon" style="background:#fee2e2">
         <span class="material-symbols-outlined" style="color:#dc2626">warning</span>
@@ -100,7 +100,7 @@
   <span class="material-symbols-outlined">bolt</span> Quick Actions
 </div>
 <div class="row g-3">
-  <div class="col-lg-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-lg-3">
     <a href="{{ route('pharmacy.queue') }}" class="action-card">
       <div class="action-icon" style="background:#fef3c7">
         <span class="material-symbols-outlined" style="color:#d97706">queue</span>
@@ -109,7 +109,7 @@
       <div class="action-desc">View & process pending prescriptions</div>
     </a>
   </div>
-  <div class="col-lg-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-lg-3">
     <a href="{{ route('pharmacy.history') }}" class="action-card">
       <div class="action-icon" style="background:#dcfce7">
         <span class="material-symbols-outlined" style="color:#059669">history</span>
@@ -118,7 +118,7 @@
       <div class="action-desc">Browse completed dispensations</div>
     </a>
   </div>
-  <div class="col-lg-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-lg-3">
     <a href="{{ route('pharmacy.drugs') }}" class="action-card">
       <div class="action-icon" style="background:#dbeafe">
         <span class="material-symbols-outlined" style="color:#2563eb">medication</span>
@@ -127,7 +127,7 @@
       <div class="action-desc">View all drugs & stock by program</div>
     </a>
   </div>
-  <div class="col-lg-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-lg-3">
     <a href="{{ route('pharmacy.reports') }}" class="action-card">
       <div class="action-icon" style="background:#ede9fe">
         <span class="material-symbols-outlined" style="color:#7c3aed">analytics</span>

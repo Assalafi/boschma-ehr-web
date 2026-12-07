@@ -68,16 +68,16 @@
     </ol>
   </nav>
   <h4 class="mb-1">Doctor Station</h4>
-  <p style="font-size:13px;color:rgba(255,255,255,.7);margin-bottom:0">
-    <span class="material-symbols-outlined align-middle me-1" style="font-size:15px">calendar_today</span>{{ now()->format('l, d M Y') }}
-    <span class="mx-2" style="opacity:.3">|</span>
-    <span class="material-symbols-outlined align-middle me-1" style="font-size:15px">person</span>Dr. {{ auth()->user()->name ?? 'Doctor' }}
+  <p class="d-flex flex-wrap align-items-center gap-2 mb-0" style="font-size:13px;color:rgba(255,255,255,.7)">
+    <span><span class="material-symbols-outlined align-middle me-1" style="font-size:15px">calendar_today</span>{{ now()->format('l, d M Y') }}</span>
+    <span class="d-none d-sm-inline" style="opacity:.3">|</span>
+    <span><span class="material-symbols-outlined align-middle me-1" style="font-size:15px">person</span>Dr. {{ auth()->user()->name ?? 'Doctor' }}</span>
   </p>
 </div>
 
 {{-- Stats --}}
 <div class="row g-3 mb-4">
-  <div class="col-xl-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-xl-3">
     <div class="stat-card">
       <div class="stat-icon" style="background:#fee2e2"><span class="material-symbols-outlined" style="color:#dc2626">hourglass_empty</span></div>
       <div>
@@ -86,7 +86,7 @@
       </div>
     </div>
   </div>
-  <div class="col-xl-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-xl-3">
     <div class="stat-card">
       <div class="stat-icon" style="background:#fef3c7"><span class="material-symbols-outlined" style="color:#d97706">pending</span></div>
       <div>
@@ -95,7 +95,7 @@
       </div>
     </div>
   </div>
-  <div class="col-xl-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-xl-3">
     <div class="stat-card">
       <div class="stat-icon" style="background:#dcfce7"><span class="material-symbols-outlined" style="color:#059669">check_circle</span></div>
       <div>
@@ -104,7 +104,7 @@
       </div>
     </div>
   </div>
-  <div class="col-xl-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-xl-3">
     <div class="stat-card">
       <div class="stat-icon" style="background:#dbeafe"><span class="material-symbols-outlined" style="color:#2563eb">stethoscope</span></div>
       <div>
@@ -118,25 +118,25 @@
 {{-- Quick Actions --}}
 <div class="section-title"><span class="material-symbols-outlined">bolt</span> Quick Actions</div>
 <div class="row g-3 mb-4">
-  <div class="col-lg-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-lg-3">
     <a href="{{ route('doctor.queue') }}" class="action-card">
       <div class="action-icon" style="background:#fee2e2"><span class="material-symbols-outlined" style="color:#dc2626">queue</span></div>
       <div class="action-label">Patient Queue</div>
     </a>
   </div>
-  <div class="col-lg-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-lg-3">
     <a href="{{ route('doctor.consultation.history') }}" class="action-card">
       <div class="action-icon" style="background:#f1f5f9"><span class="material-symbols-outlined" style="color:#64748b">history</span></div>
       <div class="action-label">Consultation History</div>
     </a>
   </div>
-  <div class="col-lg-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-lg-3">
     <a href="{{ route('doctor.patients') }}" class="action-card">
       <div class="action-icon" style="background:#dbeafe"><span class="material-symbols-outlined" style="color:#2563eb">manage_search</span></div>
       <div class="action-label">Patient Records</div>
     </a>
   </div>
-  <div class="col-lg-3 col-sm-6">
+  <div class="col-6 col-sm-6 col-lg-3">
     <a href="{{ route('doctor.reports') }}" class="action-card">
       <div class="action-icon" style="background:#dcfce7"><span class="material-symbols-outlined" style="color:#059669">summarize</span></div>
       <div class="action-label">Reports</div>
@@ -154,7 +154,7 @@
         </div>
         <a href="{{ route('doctor.queue') }}" class="doc-btn doc-btn-outline" style="font-size:11px;padding:4px 12px">View All</a>
       </div>
-      <div style="overflow-x:auto">
+      <div class="table-responsive">
         <table class="doc-table">
           <thead>
             <tr>
@@ -196,7 +196,7 @@
                   </div>
                 </div>
               </td>
-              <td style="color:#475569;font-size:12px;max-width:160px">{{ Str::limit($encounter->reason_for_visit, 40) }}</td>
+              <td style="color:#475569;font-size:12px;max-width:160px">{{ Str::limit($encounter->reason_for_visit ?? '', 40) }}</td>
               <td style="font-size:11px;color:#64748b">
                 @if($vitalSign)
                   T:{{ $vitalSign->temperature }}° | BP:{{ $vitalSign->blood_pressure_systolic }}/{{ $vitalSign->blood_pressure_diastolic }} | P:{{ $vitalSign->pulse_rate }}

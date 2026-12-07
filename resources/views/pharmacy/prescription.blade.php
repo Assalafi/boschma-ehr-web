@@ -6,6 +6,21 @@
     $enrollee = $patient ? $patient->enrolleeDetails : null;
     $patName  = $enrollee ? ($enrollee->fullname ?: $enrollee->name) : 'Unknown';
     $boschmaNo= $patient ? $patient->enrollee_number : '—';
+    $patDob   = $patient?->enrollee_dob;
+    $patAge   = null;
+    if ($patDob) {
+        try {
+            $dobCarbon = \Carbon\Carbon::parse($patDob);
+            if ($dobCarbon->age >= 1) {
+                $patAge = $dobCarbon->age . ' yrs';
+            } else {
+                $months = (int) $dobCarbon->diffInMonths(now());
+                $patAge = $months >= 1 ? ($months . ' mos') : ((int) $dobCarbon->diffInDays(now()) . ' days');
+            }
+        } catch (\Throwable $e) {
+            $patAge = null;
+        }
+    }
     $doctor   = $prescription->prescribedBy;
     $encounter= $prescription->consultation ? $prescription->consultation->encounter : null;
     $isSecondaryFac = $facility && strtolower($facility->type) === 'secondary';
@@ -91,7 +106,7 @@
     </nav>
     <h4 class="mb-1">Dispense Prescription</h4>
     <div style="font-size:13px;color:rgba(255,255,255,.8)">
-      <span class="material-symbols-outlined align-middle me-1" style="font-size:16px">person</span>{{ $patName }}
+      <span class="material-symbols-outlined align-middle me-1" style="font-size:16px">person</span>{{ $patName }}@if($patAge) ({{ $patAge }})@endif
       <span class="mx-2" style="opacity:.4">|</span>
       <span class="material-symbols-outlined align-middle me-1" style="font-size:16px">badge</span>{{ $boschmaNo }}
       @if($doctor)
@@ -179,6 +194,10 @@
         <span class="pharm-badge pharm-badge-teal mt-1">{{ $boschmaNo }}</span>
       </div>
       <div style="padding:0 18px 14px">
+        <div class="pharm-info-row">
+          <span class="label">Age</span>
+          <span class="value">{{ $patAge ?? '—' }}</span>
+        </div>
         <div class="pharm-info-row">
           <span class="label">File No.</span>
           <span class="value">{{ $patient ? $patient->file_number : '—' }}</span>

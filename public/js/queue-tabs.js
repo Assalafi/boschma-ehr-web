@@ -3,23 +3,40 @@ document.addEventListener("DOMContentLoaded", function () {
         currentPage = 1,
         debounceTimer;
 
+    function activateTabUI(tabName) {
+        var btn = document.querySelector('.queue-tab[data-tab="' + tabName + '"]');
+        if (!btn) return false;
+        document.querySelectorAll(".queue-tab").forEach(function (b) {
+            b.classList.remove("active");
+        });
+        btn.classList.add("active");
+        activeTab = tabName;
+        document.querySelectorAll(".tab-toolbar").forEach(function (t) {
+            t.style.display = "none";
+        });
+        var tb = document.querySelector('[data-toolbar="' + activeTab + '"]');
+        if (tb) tb.style.display = "flex";
+        return true;
+    }
+
+    // Read initial tab from URL (?tab=...) if present
+    var urlParams = new URLSearchParams(window.location.search);
+    var initialTab = urlParams.get("tab");
+    if (initialTab) {
+        activateTabUI(initialTab);
+    }
+
     // Tab switching
     document.querySelectorAll(".queue-tab").forEach(function (btn) {
         btn.addEventListener("click", function () {
-            document.querySelectorAll(".queue-tab").forEach(function (b) {
-                b.classList.remove("active");
-            });
-            this.classList.add("active");
-            activeTab = this.getAttribute("data-tab");
+            var nextTab = this.getAttribute("data-tab");
+            activateTabUI(nextTab);
             currentPage = 1;
-            // Show/hide toolbars
-            document.querySelectorAll(".tab-toolbar").forEach(function (t) {
-                t.style.display = "none";
-            });
-            var tb = document.querySelector(
-                '[data-toolbar="' + activeTab + '"]',
-            );
-            if (tb) tb.style.display = "flex";
+            try {
+                var url = new URL(window.location.href);
+                url.searchParams.set("tab", activeTab);
+                window.history.replaceState({}, "", url.toString());
+            } catch (e) {}
             loadTab();
         });
     });
@@ -42,6 +59,88 @@ document.addEventListener("DOMContentLoaded", function () {
             }, 400);
         });
     });
+
+    // Delegated click & keyboard handlers inside #tabBody (full-row accordion & No Show modal)
+    var tabBodyEl = document.getElementById("tabBody");
+    if (tabBodyEl) {
+        function toggleAccordionRow(row) {
+            if (!row) return;
+            var groupId = row.getAttribute("data-accordion-row");
+            if (!groupId) return;
+            var willOpen = !row.classList.contains("is-open");
+
+            // Close any currently open accordion group (accordion exclusivity)
+            tabBodyEl
+                .querySelectorAll("tr[data-accordion-row].is-open")
+                .forEach(function (openRow) {
+                    openRow.classList.remove("is-open");
+                    openRow.setAttribute("aria-expanded", "false");
+                });
+            tabBodyEl
+                .querySelectorAll(".older-encounter-row.is-expanded")
+                .forEach(function (childRow) {
+                    childRow.classList.remove("is-expanded");
+                });
+
+            if (willOpen) {
+                row.classList.add("is-open");
+                row.setAttribute("aria-expanded", "true");
+                tabBodyEl
+                    .querySelectorAll('[data-group-child="' + groupId + '"]')
+                    .forEach(function (childRow) {
+                        childRow.classList.add("is-expanded");
+                    });
+            }
+        }
+
+        tabBodyEl.addEventListener("click", function (e) {
+            var noShowBtn = e.target.closest(".btn-no-show");
+            if (noShowBtn) {
+                e.preventDefault();
+                var actionUrl = noShowBtn.getAttribute("data-no-show-url");
+                var patientName = noShowBtn.getAttribute("data-patient-name") || "This patient";
+                var visitDate = noShowBtn.getAttribute("data-visit-date") || "";
+                var returnTab = noShowBtn.getAttribute("data-return-tab") || activeTab;
+
+                var formEl = document.getElementById("noShowForm");
+                var nameEl = document.getElementById("noShowPatientName");
+                var visitEl = document.getElementById("noShowVisitDate");
+                var tabInputEl = document.getElementById("noShowReturnTab");
+                var modalEl = document.getElementById("noShowModal");
+
+                if (formEl && actionUrl) formEl.action = actionUrl;
+                if (nameEl) nameEl.textContent = patientName;
+                if (visitEl) visitEl.textContent = visitDate ? " (Visit: " + visitDate + ")" : "";
+                if (tabInputEl) tabInputEl.value = returnTab;
+                if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+                    window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                }
+                return;
+            }
+
+            // Do not toggle accordion when interacting with links, buttons, or form controls
+            if (e.target.closest("a, button, form, input, select, textarea, label, .dropdown-menu")) {
+                return;
+            }
+
+            var row = e.target.closest("tr[data-accordion-row]");
+            if (row) {
+                toggleAccordionRow(row);
+            }
+        });
+
+        tabBodyEl.addEventListener("keydown", function (e) {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            if (e.target.closest("a, button, form, input, select, textarea, label")) {
+                return;
+            }
+            var row = e.target.closest("tr[data-accordion-row]");
+            if (row) {
+                e.preventDefault();
+                toggleAccordionRow(row);
+            }
+        });
+    }
 
     function getFilters() {
         var toolbar = document.querySelector(
@@ -101,10 +200,15 @@ document.addEventListener("DOMContentLoaded", function () {
                     var pp = parseInt(params.per_page) || 15;
                     var from = (data.page - 1) * pp + 1,
                         to = Math.min(data.page * pp, data.count);
-                    info.textContent =
-                        data.count > 0
-                            ? from + "-" + to + " of " + data.count
-                            : "0 records";
+                    if (data.count > 0) {
+                        var text = from + "-" + to + " of " + data.count + " patients";
+                        if (data.total_encounters && data.total_encounters > data.count) {
+                            text += " (" + data.total_encounters + " visits)";
+                        }
+                        info.textContent = text;
+                    } else {
+                        info.textContent = "0 records";
+                    }
                 }
                 // Pagination
                 renderPagination(pgn, data.page, data.pages, data.count);

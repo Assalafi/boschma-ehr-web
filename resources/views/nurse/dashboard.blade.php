@@ -24,9 +24,9 @@
 </div>
 
 <!-- Stats Cards -->
-<div class="row">
-    <div class="col-xxl-3 col-sm-6">
-        <div class="card bg-warning bg-opacity-10 border-0 rounded-3 mb-4">
+<div class="row g-3 mb-4">
+    <div class="col-6 col-sm-6 col-xxl-3">
+        <div class="card bg-warning bg-opacity-10 border-0 rounded-3 mb-0 h-100">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -41,8 +41,8 @@
         </div>
     </div>
     
-    <div class="col-xxl-3 col-sm-6">
-        <div class="card bg-success bg-opacity-10 border-0 rounded-3 mb-4">
+    <div class="col-6 col-sm-6 col-xxl-3">
+        <div class="card bg-success bg-opacity-10 border-0 rounded-3 mb-0 h-100">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -57,8 +57,8 @@
         </div>
     </div>
     
-    <div class="col-xxl-3 col-sm-6">
-        <div class="card bg-danger bg-opacity-10 border-0 rounded-3 mb-4">
+    <div class="col-6 col-sm-6 col-xxl-3">
+        <div class="card bg-danger bg-opacity-10 border-0 rounded-3 mb-0 h-100">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -73,8 +73,8 @@
         </div>
     </div>
     
-    <div class="col-xxl-3 col-sm-6">
-        <div class="card bg-info bg-opacity-10 border-0 rounded-3 mb-4">
+    <div class="col-6 col-sm-6 col-xxl-3">
+        <div class="card bg-info bg-opacity-10 border-0 rounded-3 mb-0 h-100">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -99,26 +99,26 @@
             </div>
             <div class="card-body p-4">
                 <div class="row g-3">
-                    <div class="col-md-3">
-                        <a href="{{ route('nurse.triage.index') }}" class="btn btn-warning w-100 py-3">
+                    <div class="col-6 col-md-3">
+                        <a href="{{ route('nurse.triage.index') }}" class="btn btn-warning w-100 py-3 h-100">
                             <span class="material-symbols-outlined d-block mb-2 fs-1">monitor_heart</span>
                             Triage Queue
                         </a>
                     </div>
-                    <div class="col-md-3">
-                        <a href="{{ route('nurse.admitted.index') }}" class="btn btn-info w-100 py-3">
+                    <div class="col-6 col-md-3">
+                        <a href="{{ route('nurse.admitted.index') }}" class="btn btn-info w-100 py-3 h-100">
                             <span class="material-symbols-outlined d-block mb-2 fs-1">local_hospital</span>
                             Admitted Patients
                         </a>
                     </div>
-                    <div class="col-md-3">
-                        <a href="{{ route('nurse.drug-administration.index') }}" class="btn btn-outline-success w-100 py-3">
+                    <div class="col-6 col-md-3">
+                        <a href="{{ route('nurse.drug-administration.index') }}" class="btn btn-outline-success w-100 py-3 h-100">
                             <span class="material-symbols-outlined d-block mb-2 fs-1">medication</span>
                             Drug Admin
                         </a>
                     </div>
-                    <div class="col-md-3">
-                        <a href="{{ route('nurse.triage.report') }}" class="btn btn-outline-primary w-100 py-3">
+                    <div class="col-6 col-md-3">
+                        <a href="{{ route('nurse.triage.report') }}" class="btn btn-outline-primary w-100 py-3 h-100">
                             <span class="material-symbols-outlined d-block mb-2 fs-1">summarize</span>
                             Reports
                         </a>
@@ -129,7 +129,7 @@
     </div>
 </div>
 
-<div class="row">
+<div class="row g-3">
     <!-- Priority Distribution Today -->
     <div class="col-lg-4">
         <div class="card border-0 rounded-3 mb-4">
@@ -187,7 +187,7 @@
     <!-- Recent Triage Activity -->
     <div class="col-lg-8">
         <div class="card border-0 rounded-3 mb-4">
-            <div class="card-header bg-white border-bottom p-4 d-flex justify-content-between align-items-center">
+            <div class="card-header bg-white border-bottom p-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h5 class="mb-0 fw-semibold">Recent Triage Activity</h5>
                 <a href="{{ route('nurse.triage.history') }}" class="btn btn-sm btn-outline-primary">View All</a>
             </div>

@@ -53,13 +53,14 @@
     @include('partials.preloader')
     
     <div class="container-fluid">
-        <div class="main-wrapper d-flex">
+        <div class="main-wrapper d-flex min-w-0">
             @include('partials.sidebar')
+            <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
 
-            <div class="main-content flex-grow-1">
+            <div class="main-content flex-grow-1 min-w-0">
                 @include('partials.header')
 
-                <div class="main-content-inner p-4">
+                <div class="main-content-inner p-2 p-sm-3 p-md-4">
                     @if(session('success'))
                         <div class="alert alert-success alert-dismissible fade show" role="alert">
                             {{ session('success') }}

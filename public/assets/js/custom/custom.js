@@ -53,26 +53,39 @@
     // Feather Icons
     feather.replace();
 
+    // Sidebar Toggle & Mobile Drawer Helpers
+    function syncMobileSidebarBodyClass() {
+        const isMobile = window.innerWidth < 1200;
+        const isDrawerOpen =
+            document.body.getAttribute("sidebar-data-theme") === "sidebar-hide";
+        document.body.classList.toggle(
+            "mobile-sidebar-open",
+            isMobile && isDrawerOpen
+        );
+    }
+
+    function toggleSidebar() {
+        if (
+            document.body.getAttribute("sidebar-data-theme") === "sidebar-hide"
+        ) {
+            document.body.setAttribute("sidebar-data-theme", "sidebar-show");
+        } else {
+            document.body.setAttribute("sidebar-data-theme", "sidebar-hide");
+        }
+        syncMobileSidebarBodyClass();
+    }
+
+    function closeMobileSidebar() {
+        if (window.innerWidth < 1200) {
+            document.body.setAttribute("sidebar-data-theme", "sidebar-show");
+            document.body.classList.remove("mobile-sidebar-open");
+        }
+    }
+
     // Header Burger Button
     const getHeaderBurgerMenuId = document.getElementById("header-burger-menu");
     if (getHeaderBurgerMenuId) {
-        const switchtoggle = document.querySelector(".header-burger-menu");
-        switchtoggle.addEventListener("click", function () {
-            if (
-                document.body.getAttribute("sidebar-data-theme") ===
-                "sidebar-hide"
-            ) {
-                document.body.setAttribute(
-                    "sidebar-data-theme",
-                    "sidebar-show"
-                );
-            } else {
-                document.body.setAttribute(
-                    "sidebar-data-theme",
-                    "sidebar-hide"
-                );
-            }
-        });
+        getHeaderBurgerMenuId.addEventListener("click", toggleSidebar);
     }
 
     // Sidebar Burger Button
@@ -80,21 +93,35 @@
         "sidebar-burger-menu"
     );
     if (getSidebarBurgerMenuId) {
-        const switchtoggle = document.querySelector(".sidebar-burger-menu");
-        switchtoggle.addEventListener("click", function () {
-            if (
-                document.body.getAttribute("sidebar-data-theme") ===
-                "sidebar-hide"
-            ) {
-                document.body.setAttribute(
-                    "sidebar-data-theme",
-                    "sidebar-show"
-                );
-            } else {
-                document.body.setAttribute(
-                    "sidebar-data-theme",
-                    "sidebar-hide"
-                );
+        getSidebarBurgerMenuId.addEventListener("click", toggleSidebar);
+    }
+
+    // Backdrop click, Escape key, link tap & resize cleanup for mobile drawer
+    const getSidebarBackdrop = document.getElementById("sidebar-backdrop");
+    if (getSidebarBackdrop) {
+        getSidebarBackdrop.addEventListener("click", closeMobileSidebar);
+    }
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+            closeMobileSidebar();
+        }
+    });
+
+    window.addEventListener("resize", function () {
+        if (window.innerWidth >= 1200) {
+            document.body.classList.remove("mobile-sidebar-open");
+        } else {
+            syncMobileSidebarBodyClass();
+        }
+    });
+
+    const getSidebarArea = document.getElementById("sidebar-area");
+    if (getSidebarArea) {
+        getSidebarArea.addEventListener("click", function (e) {
+            const link = e.target.closest(".menu-link");
+            if (link && !link.classList.contains("menu-toggle")) {
+                closeMobileSidebar();
             }
         });
     }
