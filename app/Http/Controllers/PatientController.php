@@ -17,8 +17,10 @@ class PatientController extends Controller
         
         if ($query && strlen($query) >= 2) {
             $patients = Patient::search($query)
-                ->limit(20)
+                ->with(['beneficiary', 'spouse.beneficiary', 'child.beneficiary'])
+                ->limit(100)
                 ->get();
+            $patients = $patients->filter(fn ($patient) => $patient->isEligibleForServices())->take(20)->values();
         }
 
         return view('receptionist.patients.search', compact('patients', 'query'));

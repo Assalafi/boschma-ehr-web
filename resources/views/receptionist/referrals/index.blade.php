@@ -223,6 +223,7 @@
                                     <span class="material-symbols-outlined me-1" style="font-size:16px">info</span> View Reason
                                 </button>
                             @elseif(($status ?? 'pending') !== 'outgoing' && $referral->status === 'pending' && $referral->approval_status === 'approved')
+                                @if($patient?->hasActivePrincipal() && !$patient->isAdultChildDependent())
                                 <button type="button" 
                                     class="btn btn-sm btn-primary w-100 d-inline-flex align-items-center justify-content-center mb-1"
                                     data-bs-toggle="modal" 
@@ -235,6 +236,11 @@
                                     data-date="{{ $referral->created_at ? \Carbon\Carbon::parse($referral->created_at)->format('M d, Y H:i') : '' }}">
                                     <span class="material-symbols-outlined me-1 fs-6 align-middle">person_add</span> Register
                                 </button>
+                                @elseif($patient?->isAdultChildDependent())
+                                    <span class="badge bg-danger-subtle text-danger d-block mb-1">Not eligible (18+)</span>
+                                @else
+                                    <span class="badge bg-secondary-subtle text-secondary d-block mb-1">Not eligible: principal is not active</span>
+                                @endif
                                 <button type="button"
                                     class="btn btn-sm btn-outline-danger w-100 d-inline-flex align-items-center justify-content-center mb-1"
                                     data-bs-toggle="modal"

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Admission;
+use App\Models\Beneficiary;
 use App\Models\Child;
 use App\Models\ClinicalConsultation;
 use App\Models\Encounter;
@@ -13,6 +14,7 @@ use App\Models\PrescriptionItem;
 use App\Models\ServiceOrderItem;
 use App\Models\ServiceOrder;
 use App\Models\ServiceReferral;
+use App\Models\Spouse;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\Request;
@@ -38,6 +40,17 @@ class EnsureChildDependentEligible
             abort(403, self::MESSAGE);
         }
 
+        if ($this->isInactiveEnrolleeRoute($request) || ($patient && !$patient->hasActivePrincipal())) {
+            abort(403, 'Only active beneficiaries and their eligible dependants can receive services.');
+        }
+
+        if ($request->routeIs('patients.store')) {
+            $beneficiary = Beneficiary::find($request->input('beneficiary_id'));
+            if (!$beneficiary || strtolower(trim((string) $beneficiary->status)) !== 'active') {
+                abort(403, 'Only active beneficiaries can be registered for services.');
+            }
+        }
+
         return $next($request);
     }
 
@@ -54,12 +67,38 @@ class EnsureChildDependentEligible
         return $child?->dob ? Carbon::parse($child->dob)->age >= 18 : false;
     }
 
+    private function isInactiveEnrolleeRoute(Request $request): bool
+    {
+        if (!in_array($request->route()?->getName(), [
+            'receptionist.beneficiaries.show',
+            'receptionist.beneficiaries.checkin',
+        ], true)) {
+            return false;
+        }
+
+        $type = $request->route('type');
+        $id = $request->route('id');
+
+        if ($type === 'beneficiary') {
+            $principal = Beneficiary::find($id);
+        } elseif ($type === 'spouse') {
+            $principal = Spouse::with('beneficiary')->find($id)?->beneficiary;
+        } elseif ($type === 'child') {
+            $principal = Child::with('beneficiary')->find($id)?->beneficiary;
+        } else {
+            return true;
+        }
+
+        return !$principal || strtolower(trim((string) $principal->status)) !== 'active';
+    }
+
     private function isServiceRoute(string $name): bool
     {
         foreach ([
             'receptionist.beneficiaries.show', 'receptionist.beneficiaries.checkin',
             'receptionist.encounters.', 'receptionist.referrals.register',
             'patients.show', 'patients.edit', 'patients.update',
+            'patients.store',
             'patient.dashboard', 'patient.history', 'queue.',
             'triage.', 'drug-administration.', 'admitted.',
             'nurse.triage.', 'nurse.drug-administration.', 'nurse.admitted.',

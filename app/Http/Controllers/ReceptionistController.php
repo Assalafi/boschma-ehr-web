@@ -119,7 +119,12 @@ class ReceptionistController extends Controller
         $facilityId = $this->getFacilityId();
         $query = $request->get('q', $request->get('query', ''));
         
-        $pendingReferrals = \App\Models\ServiceReferral::with(['encounter.patient', 'fromFacility'])
+        $pendingReferrals = \App\Models\ServiceReferral::with([
+                'encounter.patient.beneficiary',
+                'encounter.patient.spouse.beneficiary',
+                'encounter.patient.child.beneficiary',
+                'fromFacility',
+            ])
             ->where('to_facility_id', $facilityId)
             ->where('referral_type', 'patient')
             ->where('status', 'pending')
@@ -127,7 +132,8 @@ class ReceptionistController extends Controller
             ->whereNull('service_item_id')
             ->orderBy('created_at', 'desc')
             ->take(10)
-            ->get();
+            ->get()
+            ->filter(fn ($referral) => $referral->encounter?->patient?->hasActivePrincipal());
         
         $enrollees = collect();
         
@@ -153,6 +159,20 @@ class ReceptionistController extends Controller
                 ->orderBy('service_referrals.created_at', 'desc')
                 ->get();
 
+            $eligibleReferralPatientIds = Patient::with([
+                    'beneficiary',
+                    'spouse.beneficiary',
+                    'child.beneficiary',
+                ])
+                ->whereIn('id', $activeReferrals->pluck('patient_id')->filter()->unique())
+                ->get()
+                ->filter(fn ($patient) => $patient->hasActivePrincipal())
+                ->modelKeys();
+
+            $activeReferrals = $activeReferrals
+                ->whereIn('patient_id', $eligibleReferralPatientIds)
+                ->values();
+
             $referralsByPatientId = $activeReferrals->keyBy('patient_id');
             $referralsByEnrolleeNo = $activeReferrals->keyBy('enrollee_number');
             $referredPatientIds = $activeReferrals->pluck('patient_id')->filter()->unique();
@@ -171,6 +191,7 @@ class ReceptionistController extends Controller
 
             // Search beneficiaries
             $beneficiaries = Beneficiary::where('facility_id', $facilityId)
+                ->whereRaw("LOWER(TRIM(COALESCE(status, ''))) = ?", ['active'])
                 ->where(function($q) use ($query) {
                     $q->where('fullname', 'like', "%{$query}%")
                       ->orWhere('boschma_no', 'like', "%{$query}%")
@@ -203,6 +224,7 @@ class ReceptionistController extends Controller
 
             // Search spouses
             $spouses = Spouse::where('facility_id', $facilityId)
+                ->whereHas('beneficiary', fn ($q) => $q->whereRaw("LOWER(TRIM(COALESCE(status, ''))) = ?", ['active']))
                 ->where(function($q) use ($query) {
                     $q->where('name', 'like', "%{$query}%")
                       ->orWhere('boschma_no', 'like', "%{$query}%")
@@ -235,6 +257,7 @@ class ReceptionistController extends Controller
 
             // Search children
             $children = Child::where('facility_id', $facilityId)
+                ->whereHas('beneficiary', fn ($q) => $q->whereRaw("LOWER(TRIM(COALESCE(status, ''))) = ?", ['active']))
                 ->where(function($q) use ($query) {
                     $q->where('name', 'like', "%{$query}%")
                       ->orWhere('boschma_no', 'like', "%{$query}%")
@@ -271,6 +294,7 @@ class ReceptionistController extends Controller
                 // Search beneficiaries from other facilities that have been referred here
                 $referredBeneficiaries = Beneficiary::whereIn('boschma_no', $referredEnrolleeNos)
                     ->where('facility_id', '!=', $facilityId)
+                    ->whereRaw("LOWER(TRIM(COALESCE(status, ''))) = ?", ['active'])
                     ->where(function($q) use ($query) {
                         $q->where('fullname', 'like', "%{$query}%")
                           ->orWhere('boschma_no', 'like', "%{$query}%")
@@ -306,6 +330,7 @@ class ReceptionistController extends Controller
                 // Search spouses from other facilities that have been referred here
                 $referredSpouses = Spouse::whereIn('boschma_no', $referredEnrolleeNos)
                     ->where('facility_id', '!=', $facilityId)
+                    ->whereHas('beneficiary', fn ($q) => $q->whereRaw("LOWER(TRIM(COALESCE(status, ''))) = ?", ['active']))
                     ->where(function($q) use ($query) {
                         $q->where('name', 'like', "%{$query}%")
                           ->orWhere('boschma_no', 'like', "%{$query}%")
@@ -341,6 +366,7 @@ class ReceptionistController extends Controller
                 // Search children from other facilities that have been referred here
                 $referredChildren = Child::whereIn('boschma_no', $referredEnrolleeNos)
                     ->where('facility_id', '!=', $facilityId)
+                    ->whereHas('beneficiary', fn ($q) => $q->whereRaw("LOWER(TRIM(COALESCE(status, ''))) = ?", ['active']))
                     ->where(function($q) use ($query) {
                         $q->where('name', 'like', "%{$query}%")
                           ->orWhere('boschma_no', 'like', "%{$query}%")
@@ -802,7 +828,15 @@ class ReceptionistController extends Controller
         $facilityId = $this->getFacilityId();
         $status = $request->get('status', 'pending');
         
-        $query = \App\Models\ServiceReferral::with(['encounter.patient', 'encounter.program', 'fromFacility', 'toFacility', 'rejectedByUser'])
+        $query = \App\Models\ServiceReferral::with([
+                'encounter.patient.beneficiary',
+                'encounter.patient.spouse.beneficiary',
+                'encounter.patient.child.beneficiary',
+                'encounter.program',
+                'fromFacility',
+                'toFacility',
+                'rejectedByUser',
+            ])
             ->where('referral_type', 'patient')
             ->whereNull('service_item_id');
         

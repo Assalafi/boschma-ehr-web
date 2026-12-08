@@ -88,6 +88,19 @@ class Patient extends Model
         return Carbon::parse($this->enrollee_dob)->age >= 18;
     }
 
+    public function hasActivePrincipal(): bool
+    {
+        $principal = $this->ultimate_beneficiary;
+
+        return $principal !== null
+            && strtolower(trim((string) $principal->status)) === 'active';
+    }
+
+    public function isEligibleForServices(): bool
+    {
+        return $this->hasActivePrincipal() && !$this->isAdultChildDependent();
+    }
+
     public function getEnrolleePhoneAttribute()
     {
         $e = $this->enrollee;
