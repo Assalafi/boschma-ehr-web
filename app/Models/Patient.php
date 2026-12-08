@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -76,6 +77,15 @@ class Patient extends Model
         $e = $this->enrollee;
         if (!$e) return null;
         return $e->date_of_birth ?? $e->dob ?? null;
+    }
+
+    public function isAdultChildDependent(): bool
+    {
+        if ($this->enrollee_type !== 'child' || !$this->enrollee_dob) {
+            return false;
+        }
+
+        return Carbon::parse($this->enrollee_dob)->age >= 18;
     }
 
     public function getEnrolleePhoneAttribute()

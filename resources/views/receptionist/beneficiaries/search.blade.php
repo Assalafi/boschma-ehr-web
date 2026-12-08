@@ -97,7 +97,9 @@
                         <td>{{ $beneficiary->phone ?? 'N/A' }}</td>
                         <td>{{ $beneficiary->program->name ?? $beneficiary->program_name ?? 'N/A' }}</td>
                         <td>
-                            @if($beneficiary->status === 'Referred' || !empty($beneficiary->is_referral))
+                            @if(!empty($beneficiary->adult_dependent))
+                                <span class="badge bg-danger">Adult dependant · services blocked</span>
+                            @elseif($beneficiary->status === 'Referred' || !empty($beneficiary->is_referral))
                                 <span class="badge bg-warning">Referred</span>
                             @elseif($beneficiary->status === 'Active')
                                 <span class="badge bg-success">Active</span>
@@ -106,7 +108,9 @@
                             @endif
                         </td>
                         <td class="text-center">
-                            @if(!empty($beneficiary->is_referral) && !empty($beneficiary->referral_id))
+                            @if(!empty($beneficiary->adult_dependent))
+                                <span class="badge bg-danger" title="Dependants aged 18 and above are not eligible for services">Not eligible (18+)</span>
+                            @elseif(!empty($beneficiary->is_referral) && !empty($beneficiary->referral_id))
                                 <button type="button" 
                                     class="btn btn-sm btn-primary d-inline-flex align-items-center"
                                     data-bs-toggle="modal" 
@@ -197,6 +201,9 @@
                             <br><small class="text-muted">{{ $referral->created_at ? \Carbon\Carbon::parse($referral->created_at)->format('H:i') : '' }}</small>
                         </td>
                         <td class="text-center">
+                            @if($p?->isAdultChildDependent())
+                                <span class="badge bg-danger">Not eligible (18+)</span>
+                            @else
                             <button type="button" 
                                 class="btn btn-sm btn-primary d-inline-flex align-items-center"
                                 data-bs-toggle="modal" 
@@ -209,6 +216,7 @@
                                 data-date="{{ $referral->created_at ? \Carbon\Carbon::parse($referral->created_at)->format('M d, Y H:i') : '' }}">
                                 <span class="material-symbols-outlined me-1 fs-6 align-middle">person_add</span> Register
                             </button>
+                            @endif
                         </td>
                     </tr>
                     @endforeach
