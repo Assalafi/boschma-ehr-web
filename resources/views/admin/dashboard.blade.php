@@ -111,6 +111,14 @@
                             Reports
                         </a>
                     </div>
+                    @if(auth()->user()->canQuickRefer())
+                    <div class="col-6 col-md-3">
+                        <a href="{{ route('doctor.quick-referral.index') }}" class="btn btn-outline-danger w-100 py-3 h-100">
+                            <span class="material-symbols-outlined d-block mb-2 fs-1">arrow_forward</span>
+                            Quick Referral
+                        </a>
+                    </div>
+                    @endif
                 </div>
             </div>
         </div>

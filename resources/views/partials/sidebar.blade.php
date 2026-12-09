@@ -23,6 +23,19 @@
                 </a>
             </li>
 
+            <!-- Quick Referral (Super Admins & Admin only) -->
+            @auth
+                @if (auth()->user()->canQuickRefer())
+                    <li class="menu-item">
+                        <a href="{{ route('doctor.quick-referral.index') }}"
+                            class="menu-link {{ Request::is('doctor/quick-referral*') ? 'active' : '' }}">
+                            <span class="material-symbols-outlined menu-icon">arrow_forward</span>
+                            <span class="title">Quick Referral</span>
+                        </a>
+                    </li>
+                @endif
+            @endauth
+
             <!-- Receptionist Module -->
             @auth
                 @if (auth()->user()->isReceptionist() || auth()->user()->isAdmin())
@@ -228,22 +241,22 @@
                         </a>
                     </li>
                     <li class="menu-item">
-                        <a href="{{ route('users.index') }}"
-                            class="menu-link {{ Request::is('users*') ? 'active' : '' }}">
+                        <a href="{{ route('admin.users.index') }}"
+                            class="menu-link {{ Request::is('admin/users*') ? 'active' : '' }}">
                             <span class="material-symbols-outlined menu-icon">manage_accounts</span>
                             <span class="title">User Management</span>
                         </a>
                     </li>
                     <li class="menu-item">
-                        <a href="{{ route('facilities.index') }}"
-                            class="menu-link {{ Request::is('facilities*') ? 'active' : '' }}">
+                        <a href="{{ route('admin.facilities.index') }}"
+                            class="menu-link {{ Request::is('admin/facilities*') ? 'active' : '' }}">
                             <span class="material-symbols-outlined menu-icon">location_city</span>
                             <span class="title">Facilities</span>
                         </a>
                     </li>
                     <li class="menu-item">
-                        <a href="{{ route('reports.index') }}"
-                            class="menu-link {{ Request::is('reports*') ? 'active' : '' }}">
+                        <a href="{{ route('admin.reports.index') }}"
+                            class="menu-link {{ Request::is('admin/reports*') ? 'active' : '' }}">
                             <span class="material-symbols-outlined menu-icon">assessment</span>
                             <span class="title">Reports</span>
                         </a>

@@ -142,6 +142,14 @@
       <div class="action-label">Reports</div>
     </a>
   </div>
+  @if(auth()->user()->canQuickRefer())
+  <div class="col-6 col-sm-6 col-lg-3">
+    <a href="{{ route('doctor.quick-referral.index') }}" class="action-card">
+      <div class="action-icon" style="background:#fef3e8"><span class="material-symbols-outlined" style="color:#e67e22">arrow_forward</span></div>
+      <div class="action-label">Quick Referral</div>
+    </a>
+  </div>
+  @endif
 </div>
 
 <div class="row g-3">

@@ -255,4 +255,12 @@ class User extends Authenticatable
     {
         return $this->hasSpecificRole('Admin') || $this->hasSpecificRole('Super Admin') || $this->hasSpecificRole('Administrator');
     }
+
+    /**
+     * Check if user can access the Quick Referral page (Super Admins, Admin & Doctor/Surgeon).
+     */
+    public function canQuickRefer(): bool
+    {
+        return $this->hasSpecificRole('Super Admins') || $this->hasSpecificRole('Admin') || $this->isDoctor();
+    }
 }

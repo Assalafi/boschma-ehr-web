@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ReceptionistController;
 use App\Http\Controllers\NurseController;
 use App\Http\Controllers\DoctorController;
+use App\Http\Controllers\QuickReferralController;
 use App\Http\Controllers\PharmacyController;
 use App\Http\Controllers\LaboratoryController;
 use App\Http\Controllers\RadiologistController;
@@ -123,8 +124,15 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureChildDependentEligible::cl
     });
     
     // Shared Doctor Routes (Accessible by Receptionist too)
-    Route::prefix('doctor')->name('doctor.')->middleware(['auth', 'role:Doctor|Admin|Receptionist'])->group(function () {
+    Route::prefix('doctor')->name('doctor.')->middleware(['auth', 'role:Doctor|Surgeon|Admin|Super Admins|Receptionist'])->group(function () {
         Route::get('/consultation/referral-pdf/{referral}', [DoctorController::class, 'generateReferralPdf'])->name('consultation.referral-pdf');
+    });
+
+    // Quick Referral (One-Page Referral Workflow — Super Admins, Admin & Doctor/Surgeon)
+    Route::prefix('doctor/quick-referral')->name('doctor.quick-referral.')->middleware(['auth', 'role:Super Admins|Admin|Doctor|Surgeon'])->group(function () {
+        Route::get('/', [QuickReferralController::class, 'index'])->name('index');
+        Route::get('/search-beneficiary', [QuickReferralController::class, 'searchBeneficiary'])->name('search-beneficiary');
+        Route::post('/', [QuickReferralController::class, 'store'])->name('store');
     });
 
     // Doctor Routes
