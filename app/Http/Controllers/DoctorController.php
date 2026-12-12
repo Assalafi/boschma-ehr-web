@@ -642,10 +642,17 @@ class DoctorController extends Controller
     public function updateClinicalAssessment(Request $request, Encounter $encounter)
     {
         $request->validate([
-            'presenting_complaints' => 'required|string',
-            'past_medical_history'  => 'nullable|string',
-            'physical_examination'  => 'nullable|string',
-            'provisional_diagnosis' => 'nullable|array',
+            'presenting_complaints'   => 'required|string',
+            'past_medical_history'    => 'required|string',
+            'physical_examination'    => 'required|string',
+            'provisional_diagnosis'   => 'required|array|min:1',
+            'provisional_diagnosis.*' => 'required|exists:icd_codes,id',
+        ], [
+            'past_medical_history.required'  => 'Past medical history is required.',
+            'presenting_complaints.required' => 'History taking / presenting complaints are required.',
+            'physical_examination.required'  => 'Physical examination findings are required.',
+            'provisional_diagnosis.required' => 'Please select at least one provisional diagnosis.',
+            'provisional_diagnosis.min'      => 'Please select at least one provisional diagnosis.',
         ]);
 
         DB::beginTransaction();
@@ -749,7 +756,11 @@ class DoctorController extends Controller
     public function updateConfirmedDiagnosis(Request $request, Encounter $encounter)
     {
         $request->validate([
-            'confirmed_diagnosis' => 'nullable|array',
+            'confirmed_diagnosis'   => 'required|array|min:1',
+            'confirmed_diagnosis.*' => 'required|exists:icd_codes,id',
+        ], [
+            'confirmed_diagnosis.required' => 'Please select at least one confirmed diagnosis.',
+            'confirmed_diagnosis.min'      => 'Please select at least one confirmed diagnosis.',
         ]);
 
         DB::beginTransaction();
@@ -1024,9 +1035,9 @@ class DoctorController extends Controller
     }
 
     /**
-     * Generate Referral Slip PDF
+     * Generate Referral Slip PDF (or printable HTML view when ?print=1)
      */
-    public function generateReferralPdf($referralId)
+    public function generateReferralPdf(Request $request, $referralId)
     {
         $referral = DB::table('service_referrals')->where('id', $referralId)->first();
         if (!$referral) {
@@ -1048,13 +1059,23 @@ class DoctorController extends Controller
         $authCode = $authorization ? $authorization->authorization_code : 'N/A';
 
         // Get consultation data for diagnosis, investigation, etc.
-        $consultation = ClinicalConsultation::where('encounter_id', $encounter->id)->first();
+        $consultation = ClinicalConsultation::with('diagnoses.icdCode')
+            ->where('encounter_id', $encounter->id)
+            ->first();
         $diagnosis = '';
         $investigation = '';
         $presentation = '';
         
         if ($consultation) {
-            $diagnosis = $consultation->diagnoses->pluck('icdCode.name')->join(', ');
+            $confirmedDx = $consultation->diagnoses->where('diagnosis_type', 'Confirmed');
+            $dxList = $confirmedDx->isNotEmpty() ? $confirmedDx : $consultation->diagnoses;
+            $diagnosis = $dxList->map(function ($d) {
+                if (!$d->icdCode) {
+                    return null;
+                }
+                return trim(($d->icdCode->code ?? '') . ' - ' . ($d->icdCode->description ?? ''), ' -');
+            })->filter()->implode(', ');
+
             $serviceOrders = ServiceOrder::where('encounter_id', $encounter->id)->with('serviceOrderItems.serviceItem')->get();
             $investigations = [];
             foreach ($serviceOrders as $order) {
@@ -1067,7 +1088,7 @@ class DoctorController extends Controller
             $investigation = implode(', ', $investigations);
         }
 
-        // Get vital signs for presentation
+        // Get vital signs for presentation, falling back to presenting complaints / reason for visit
         $vitalSigns = $encounter->vitalSigns->first();
         if ($vitalSigns) {
             $symptoms = [];
@@ -1075,11 +1096,8 @@ class DoctorController extends Controller
             if ($vitalSigns->symptoms) $symptoms[] = strtoupper($vitalSigns->symptoms);
             $presentation = implode(' * ', $symptoms);
         }
-
-        // Get clinical findings from consultation notes
-        $clinicalFindings = '';
-        if ($consultation) {
-            $clinicalFindings = $consultation->clinical_notes ?? '';
+        if (!$presentation) {
+            $presentation = trim((string) ($consultation->presenting_complaints ?? $encounter->reason_for_visit ?? ''));
         }
 
         // Parse referral reason to extract clinical findings and separate reason
@@ -1087,7 +1105,6 @@ class DoctorController extends Controller
         $parsedClinicalFindings = '';
         $actualReason = '';
 
-        // Check if referral reason contains "Clinical Findings:" and extract it
         if (stripos($referralReason, 'Clinical Findings:') !== false) {
             $parts = explode('Clinical Findings:', $referralReason, 2);
             $actualReason = trim($parts[0]);
@@ -1096,10 +1113,9 @@ class DoctorController extends Controller
             $actualReason = $referralReason;
         }
 
-        // Use parsed clinical findings if available, otherwise use consultation notes
-        if ($parsedClinicalFindings && !$clinicalFindings) {
-            $clinicalFindings = $parsedClinicalFindings;
-        }
+        $clinicalFindings = $parsedClinicalFindings
+            ?: trim((string) ($consultation?->clinical_note ?? ''))
+            ?: trim((string) ($consultation?->physical_examination ?? ''));
 
         // Convert logo to base64 for domPDF
         $logoPath = public_path('assets/images/logo.png');
@@ -1113,12 +1129,9 @@ class DoctorController extends Controller
         $patientPhotoBase64 = '';
         $patientPhotoUrl = $encounter->patient->enrollee_photo ?? null;
         if ($patientPhotoUrl) {
-            // If it's already a base64 data URL
             if (str_starts_with($patientPhotoUrl, 'data:')) {
                 $patientPhotoBase64 = $patientPhotoUrl;
-            }
-            // If it's an external URL, try to fetch it
-            elseif (str_starts_with($patientPhotoUrl, 'http')) {
+            } elseif (str_starts_with($patientPhotoUrl, 'http')) {
                 try {
                     $photoData = @file_get_contents($patientPhotoUrl);
                     if ($photoData) {
@@ -1128,9 +1141,7 @@ class DoctorController extends Controller
                 } catch (\Exception $e) {
                     // Photo fetch failed, continue without photo
                 }
-            }
-            // If it's a local path
-            elseif (file_exists(public_path($patientPhotoUrl))) {
+            } elseif (file_exists(public_path($patientPhotoUrl))) {
                 $photoData = file_get_contents(public_path($patientPhotoUrl));
                 $extension = pathinfo($patientPhotoUrl, PATHINFO_EXTENSION) ?: 'jpg';
                 $patientPhotoBase64 = 'data:image/' . $extension . ';base64,' . base64_encode($photoData);
@@ -1154,9 +1165,14 @@ class DoctorController extends Controller
             'encounter' => $encounter,
             'logo_base64' => $logoBase64,
             'patient_photo_base64' => $patientPhotoBase64,
+            'download_url' => route('doctor.consultation.referral-pdf', $referralId),
         ];
 
-        $pdf = \PDF::loadView('doctor.consultation._referral_slip', $data);
+        if ($request->boolean('print')) {
+            return view('doctor.consultation._referral_slip', array_merge($data, ['auto_print' => true]));
+        }
+
+        $pdf = \PDF::loadView('doctor.consultation._referral_slip', array_merge($data, ['auto_print' => false]));
         return $pdf->download('referral_slip_' . $referralId . '.pdf');
     }
 
@@ -1467,17 +1483,27 @@ class DoctorController extends Controller
     public function storeConsultation(Request $request, Encounter $encounter)
     {
         $request->validate([
-            'presenting_complaints' => 'required|string',
-            'past_medical_history'  => 'nullable|string',
-            'physical_examination'  => 'nullable|string',
-            'clinical_note'         => 'nullable|string',
-            'investigation_required'=> 'nullable|string',
-            'provisional_diagnosis' => 'nullable|array',
-            'confirmed_diagnosis'   => 'nullable|array',
-            'outcome'               => 'nullable|in:Improved,Refer,Admit,Discharged,Follow-up',
-            'follow_up_date'        => 'nullable|date|after:today',
-            'drug_items'            => 'nullable|array',
-            'drug_items.*.drug_id'  => 'nullable|exists:drugs,id',
+            'presenting_complaints'   => 'required|string',
+            'past_medical_history'    => 'required|string',
+            'physical_examination'    => 'required|string',
+            'clinical_note'           => 'nullable|string',
+            'investigation_required'  => 'nullable|string',
+            'provisional_diagnosis'   => 'required|array|min:1',
+            'provisional_diagnosis.*' => 'required|exists:icd_codes,id',
+            'confirmed_diagnosis'     => 'required|array|min:1',
+            'confirmed_diagnosis.*'   => 'required|exists:icd_codes,id',
+            'outcome'                 => 'nullable|in:Improved,Refer,Admit,Discharged,Follow-up',
+            'follow_up_date'          => 'nullable|date|after:today',
+            'drug_items'              => 'nullable|array',
+            'drug_items.*.drug_id'    => 'nullable|exists:drugs,id',
+        ], [
+            'past_medical_history.required'  => 'Past medical history is required.',
+            'presenting_complaints.required' => 'History taking / presenting complaints are required.',
+            'physical_examination.required'  => 'Physical examination findings are required.',
+            'provisional_diagnosis.required' => 'Please select at least one provisional diagnosis.',
+            'provisional_diagnosis.min'      => 'Please select at least one provisional diagnosis.',
+            'confirmed_diagnosis.required'   => 'Please select at least one confirmed diagnosis.',
+            'confirmed_diagnosis.min'        => 'Please select at least one confirmed diagnosis.',
         ]);
 
         DB::beginTransaction();
@@ -2298,86 +2324,66 @@ class DoctorController extends Controller
     {
         $user = Auth::user();
         $facilityId = $user->facility_id;
-        $startDate = $request->get('start_date', today()->startOfMonth()->format('Y-m-d'));
-        $endDate = $request->get('end_date', today()->format('Y-m-d'));
+        $startDate = \Carbon\Carbon::parse($request->get('start_date', today()->startOfMonth()->format('Y-m-d')));
+        $endDate = \Carbon\Carbon::parse($request->get('end_date', today()->format('Y-m-d')));
+        $range = [$startDate->format('Y-m-d') . ' 00:00:00', $endDate->format('Y-m-d') . ' 23:59:59'];
 
         // Total consultations
-        $totalConsultations = ClinicalConsultation::whereHas('encounter', function($q) use ($facilityId) {
-                $q->where('facility_id', $facilityId);
+        $totalConsultations = ClinicalConsultation::when($facilityId, function($query) use ($facilityId) {
+                $query->whereHas('encounter', function($q) use ($facilityId) {
+                    $q->where('facility_id', $facilityId);
+                });
             })
-            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+            ->whereBetween('clinical_consultations.created_at', $range)
             ->count();
 
         // By outcome
-        $outcomeStats = Encounter::where('facility_id', $facilityId)
+        $byOutcome = Encounter::when($facilityId, fn($q) => $q->where('encounters.facility_id', $facilityId))
             ->whereHas('consultations')
-            ->whereBetween('updated_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
-            ->whereNotNull('outcome')
-            ->selectRaw('outcome, count(*) as count')
-            ->groupBy('outcome')
+            ->whereBetween('encounters.updated_at', $range)
+            ->whereNotNull('encounters.outcome')
+            ->selectRaw('encounters.outcome, count(*) as count')
+            ->groupBy('encounters.outcome')
             ->pluck('count', 'outcome')
             ->toArray();
 
-        // By doctor
-        $byDoctor = ClinicalConsultation::whereHas('encounter', function($q) use ($facilityId) {
-                $q->where('facility_id', $facilityId);
-            })
-            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
-            ->selectRaw('doctor_id, count(*) as count')
-            ->groupBy('doctor_id')
-            ->with('doctor')
-            ->get()
-            ->mapWithKeys(fn($item) => [$item->doctor->name ?? 'Unknown' => $item->count])
-            ->toArray();
-
         // Top diagnoses
-        $topDiagnoses = ClinicalDiagnosis::whereHas('consultation.encounter', function($q) use ($facilityId) {
-                $q->where('facility_id', $facilityId);
+        $topDiagnoses = ClinicalDiagnosis::when($facilityId, function($query) use ($facilityId) {
+                $query->whereHas('consultation.encounter', function($q) use ($facilityId) {
+                    $q->where('facility_id', $facilityId);
+                });
             })
-            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
-            ->selectRaw('icd_code_id, count(*) as count')
-            ->groupBy('icd_code_id')
+            ->whereBetween('clinical_diagnoses.created_at', $range)
+            ->selectRaw('clinical_diagnoses.icd_code_id, count(*) as count')
+            ->groupBy('clinical_diagnoses.icd_code_id')
             ->orderByDesc('count')
             ->take(10)
             ->with('icdCode')
             ->get();
 
-        // Daily breakdown
-        $dailyStats = ClinicalConsultation::whereHas('encounter', function($q) use ($facilityId) {
-                $q->where('facility_id', $facilityId);
+        // By doctor
+        $byDoctor = ClinicalConsultation::when($facilityId, function($query) use ($facilityId) {
+                $query->whereHas('encounter', function($q) use ($facilityId) {
+                    $q->where('facility_id', $facilityId);
+                });
             })
-            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
-            ->selectRaw('DATE(created_at) as date, count(*) as count')
-            ->groupBy('date')
-            ->orderBy('date')
-            ->pluck('count', 'date')
-            ->toArray();
-
-        // Convert dates to Carbon for the view
-        $startDate = \Carbon\Carbon::parse($startDate);
-        $endDate = \Carbon\Carbon::parse($endDate);
-        
-        // Format byDoctor for view
-        $byDoctor = ClinicalConsultation::whereHas('encounter', function($q) use ($facilityId) {
-                $q->where('facility_id', $facilityId);
-            })
-            ->whereBetween('created_at', [$startDate->format('Y-m-d') . ' 00:00:00', $endDate->format('Y-m-d') . ' 23:59:59'])
+            ->whereBetween('clinical_consultations.created_at', $range)
             ->join('users', 'clinical_consultations.doctor_id', '=', 'users.id')
             ->selectRaw('users.name, count(*) as consultation_count')
             ->groupBy('users.id', 'users.name')
             ->get();
-        
-        // Format daily breakdown
-        $dailyBreakdown = ClinicalConsultation::whereHas('encounter', function($q) use ($facilityId) {
-                $q->where('facility_id', $facilityId);
+
+        // Daily breakdown
+        $dailyBreakdown = ClinicalConsultation::when($facilityId, function($query) use ($facilityId) {
+                $query->whereHas('encounter', function($q) use ($facilityId) {
+                    $q->where('facility_id', $facilityId);
+                });
             })
-            ->whereBetween('created_at', [$startDate->format('Y-m-d') . ' 00:00:00', $endDate->format('Y-m-d') . ' 23:59:59'])
-            ->selectRaw('DATE(created_at) as date, count(*) as count')
+            ->whereBetween('clinical_consultations.created_at', $range)
+            ->selectRaw('DATE(clinical_consultations.created_at) as date, count(*) as count')
             ->groupBy('date')
             ->orderBy('date')
             ->get();
-        
-        $byOutcome = $outcomeStats;
 
         return view('doctor.reports', compact(
             'startDate',

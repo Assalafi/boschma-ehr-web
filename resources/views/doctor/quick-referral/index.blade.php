@@ -233,15 +233,15 @@
       </div>
       <div class="qr-card-body">
         <div class="mb-3">
-          <label class="form-label small fw-semibold text-muted">Past Medical History <span class="badge bg-light text-dark ms-1">Optional</span></label>
-          <textarea name="past_medical_history" id="pastMedicalHistory" class="form-control border-0 bg-light rounded-3" rows="2" placeholder="Chronic conditions, previous hospitalizations, surgeries, drug allergies..."></textarea>
+          <label class="form-label small fw-semibold text-muted">Past Medical History <span class="text-danger">*</span> <span class="badge ms-1" style="background:#fee2e2;color:#dc2626">Required</span></label>
+          <textarea name="past_medical_history" id="pastMedicalHistory" class="form-control border-0 bg-light rounded-3" rows="2" placeholder="Chronic conditions, previous hospitalizations, surgeries, drug allergies..." required></textarea>
         </div>
         <div class="mb-3">
-          <label class="form-label small fw-semibold text-muted">History Taking / Presenting Complaints <span class="text-danger">*</span></label>
+          <label class="form-label small fw-semibold text-muted">History Taking / Presenting Complaints <span class="text-danger">*</span> <span class="badge ms-1" style="background:#fee2e2;color:#dc2626">Required</span></label>
           <textarea name="presenting_complaints" id="presentingComplaints" class="form-control border-0 bg-light rounded-3" rows="3" placeholder="Describe presenting complaints, onset, duration, severity..." required></textarea>
         </div>
         <div>
-          <label class="form-label small fw-semibold text-muted">Physical Examination <span class="text-danger">*</span></label>
+          <label class="form-label small fw-semibold text-muted">Physical Examination <span class="text-danger">*</span> <span class="badge ms-1" style="background:#fee2e2;color:#dc2626">Required</span></label>
           <textarea name="physical_examination" id="physicalExamination" class="form-control border-0 bg-light rounded-3" rows="3" placeholder="Document all examination findings..." required></textarea>
         </div>
       </div>
@@ -253,7 +253,7 @@
         <span class="qr-step-num">4</span>
         <span class="material-symbols-outlined" style="font-size:20px">diagnosis</span>
         Provisional Diagnosis (<span id="provDxNum">0</span>)
-        <span class="badge ms-auto" style="background:#e8f0ee;color:#016634">Optional</span>
+        <span class="badge ms-auto" style="background:#fee2e2;color:#dc2626">Required</span>
       </div>
       <div class="qr-card-body">
         <div id="provChips" class="mb-2"></div>
@@ -345,6 +345,7 @@
         <span class="qr-step-num">6</span>
         <span class="material-symbols-outlined" style="font-size:20px">verified</span>
         Confirmed Diagnosis (<span id="confDxNum">0</span>)
+        <span class="badge" style="background:#fee2e2;color:#dc2626">Required</span>
         <button type="button" class="btn btn-sm ms-auto" onclick="_copyProvToConf()" style="background:#fff;color:#016634;border:1px solid #bbf7d0;border-radius:8px;font-size:11.5px;font-weight:600">
           Copy from Provisional
         </button>
@@ -420,8 +421,11 @@
           <div class="d-flex justify-content-between py-1"><span class="text-muted">Authorization Code</span><span class="badge bg-success-subtle text-success-emphasis" id="qrSucAuth"></span></div>
         </div>
         <div class="d-grid gap-2">
-          <a href="#" id="qrSucPdfLink" target="_blank" class="btn btn-success fw-semibold">
-            <span class="material-symbols-outlined align-middle me-1" style="font-size:18px">picture_as_pdf</span> View / Print Referral Slip PDF
+          <a href="#" id="qrSucPrintLink" target="_blank" class="btn btn-success fw-semibold">
+            <span class="material-symbols-outlined align-middle me-1" style="font-size:18px">print</span> Print Referral Slip
+          </a>
+          <a href="#" id="qrSucPdfLink" target="_blank" class="btn btn-outline-success fw-semibold">
+            <span class="material-symbols-outlined align-middle me-1" style="font-size:18px">download</span> Download Referral Slip (PDF)
           </a>
           <button type="button" class="btn btn-outline-secondary" onclick="_startAnotherReferral()">
             <span class="material-symbols-outlined align-middle me-1" style="font-size:17px">add</span> Start Another Referral
@@ -847,23 +851,45 @@ async function _submitQuickReferral() {
         document.getElementById('sec-register').scrollIntoView({ behavior: 'smooth' });
         return;
     }
+    if (!document.getElementById('pastMedicalHistory').value.trim()) {
+        _showQrToast('warning', 'Please enter Past Medical History.');
+        document.getElementById('pastMedicalHistory').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('pastMedicalHistory').focus();
+        return;
+    }
     if (!document.getElementById('presentingComplaints').value.trim()) {
         _showQrToast('warning', 'Please enter History Taking / Presenting Complaints.');
+        document.getElementById('presentingComplaints').scrollIntoView({ behavior: 'smooth', block: 'center' });
         document.getElementById('presentingComplaints').focus();
         return;
     }
     if (!document.getElementById('physicalExamination').value.trim()) {
         _showQrToast('warning', 'Please enter Physical Examination findings.');
+        document.getElementById('physicalExamination').scrollIntoView({ behavior: 'smooth', block: 'center' });
         document.getElementById('physicalExamination').focus();
+        return;
+    }
+    if (_provSelected.size === 0) {
+        _showQrToast('warning', 'Please select at least one Provisional Diagnosis.');
+        document.getElementById('provDxSearch').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('provDxSearch').focus();
+        return;
+    }
+    if (_confSelected.size === 0) {
+        _showQrToast('warning', 'Please select at least one Confirmed Diagnosis.');
+        document.getElementById('confDxSearch').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('confDxSearch').focus();
         return;
     }
     if (!document.getElementById('selectedFacilityId').value) {
         _showQrToast('warning', 'Please select a receiving facility.');
+        _facInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
         _facInput.focus();
         return;
     }
     if (!document.getElementById('referralReason').value.trim()) {
         _showQrToast('warning', 'Please provide a reason for referral.');
+        document.getElementById('referralReason').scrollIntoView({ behavior: 'smooth', block: 'center' });
         document.getElementById('referralReason').focus();
         return;
     }
@@ -891,6 +917,7 @@ async function _submitQuickReferral() {
         document.getElementById('qrSucIds').textContent = [data.boschma_no, data.file_number].filter(Boolean).join(' / ');
         document.getElementById('qrSucFacility').textContent = data.to_facility_name || '—';
         document.getElementById('qrSucAuth').textContent = data.auth_code || '—';
+        document.getElementById('qrSucPrintLink').href = data.print_url || '#';
         document.getElementById('qrSucPdfLink').href = data.pdf_url || '#';
 
         bootstrap.Modal.getOrCreateInstance(document.getElementById('quickReferralSuccessModal')).show();

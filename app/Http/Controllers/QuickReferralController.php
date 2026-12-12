@@ -219,11 +219,13 @@ class QuickReferralController extends Controller
             'overall_priority'         => 'nullable|in:Red,Yellow,Green',
             'triage_notes'             => 'nullable|string|max:1000',
 
-            'past_medical_history'     => 'nullable|string',
+            'past_medical_history'     => 'required|string',
             'presenting_complaints'    => 'required|string',
             'physical_examination'     => 'required|string',
-            'provisional_diagnosis'    => 'nullable|array',
-            'confirmed_diagnosis'      => 'nullable|array',
+            'provisional_diagnosis'    => 'required|array|min:1',
+            'provisional_diagnosis.*'  => 'required|exists:icd_codes,id',
+            'confirmed_diagnosis'      => 'required|array|min:1',
+            'confirmed_diagnosis.*'    => 'required|exists:icd_codes,id',
 
             'investigation_required'   => 'nullable|in:Yes,No',
             'services'                 => 'nullable|array',
@@ -233,6 +235,14 @@ class QuickReferralController extends Controller
             'to_facility_id'           => 'required|exists:facilities,id',
             'reason'                   => 'required|string|max:2000',
             'clinical_findings'        => 'nullable|string|max:2000',
+        ], [
+            'past_medical_history.required'  => 'Past medical history is required.',
+            'presenting_complaints.required' => 'History taking / presenting complaints are required.',
+            'physical_examination.required'  => 'Physical examination findings are required.',
+            'provisional_diagnosis.required' => 'Please select at least one provisional diagnosis.',
+            'provisional_diagnosis.min'      => 'Please select at least one provisional diagnosis.',
+            'confirmed_diagnosis.required'   => 'Please select at least one confirmed diagnosis.',
+            'confirmed_diagnosis.min'        => 'Please select at least one confirmed diagnosis.',
         ]);
 
         $user = Auth::user();
@@ -489,6 +499,7 @@ class QuickReferralController extends Controller
                 'file_number'      => $patient->file_number,
                 'to_facility_name' => $toFacility->name,
                 'pdf_url'          => route('doctor.consultation.referral-pdf', $referralId),
+                'print_url'        => route('doctor.consultation.referral-pdf', ['referral' => $referralId, 'print' => 1]),
             ]);
         } catch (\Exception $e) {
             DB::rollBack();

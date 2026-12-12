@@ -80,7 +80,7 @@
   <div class="col-md-3">
     <div class="stat-mini">
       <div class="stat-mini-icon" style="background:#dbeafe"><span class="material-symbols-outlined" style="font-size:22px;color:#2563eb">share</span></div>
-      <div class="stat-mini-value">{{ $byOutcome['Refer'] ?? 0 }}</div>
+      <div class="stat-mini-value">{{ ($byOutcome['Refer'] ?? 0) + ($byOutcome['Referred'] ?? 0) }}</div>
       <div class="stat-mini-label">Referred</div>
     </div>
   </div>
@@ -118,8 +118,8 @@
             @forelse($topDiagnoses as $diagnosis)
             <tr>
               <td>
-                <span style="display:inline-flex;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:600;background:#f1f5f9;color:#475569;margin-right:6px">{{ $diagnosis->code }}</span>
-                <span style="font-size:12px">{{ Str::limit($diagnosis->description, 35) }}</span>
+                <span style="display:inline-flex;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:600;background:#f1f5f9;color:#475569;margin-right:6px">{{ $diagnosis->icdCode?->code ?? $diagnosis->code ?? 'N/A' }}</span>
+                <span style="font-size:12px">{{ Str::limit($diagnosis->icdCode?->description ?? $diagnosis->description ?? 'N/A', 35) }}</span>
               </td>
               <td style="text-align:right;font-weight:700">{{ $diagnosis->count }}</td>
             </tr>

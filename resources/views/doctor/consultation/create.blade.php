@@ -181,8 +181,18 @@ if (!document.getElementById('_toastStyle')) {
 let currentStep = {{ $step ?? 1 }};
 const totalSteps = 5;
 
-function goStep(n) {
+function goStep(n, skipValidation = false) {
     if (n < 1 || n > totalSteps) return;
+    if (!skipValidation && n > currentStep) {
+        if (n > 1 && typeof validateStep1Fields === 'function' && !validateStep1Fields()) {
+            if (currentStep !== 1) goStep(1, true);
+            return;
+        }
+        if (n > 3 && typeof validateStep3Fields === 'function' && !validateStep3Fields()) {
+            if (currentStep !== 3) goStep(3, true);
+            return;
+        }
+    }
     document.querySelectorAll('.step-pane').forEach(p => p.classList.remove('active'));
     document.getElementById('step' + n).classList.add('active');
     for (let i = 1; i <= totalSteps; i++) {
@@ -327,7 +337,7 @@ function removeDrug(i) {
 
 // ── Init ────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', function() {
-    goStep(currentStep);
+    goStep(currentStep, true);
     renderDrugs();
 });
 </script>

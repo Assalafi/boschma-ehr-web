@@ -7,6 +7,7 @@
         <div class="consult-card-header">
             <span class="material-symbols-outlined" style="font-size:20px">check_circle</span>
             Selected Diagnoses (<span id="confDxNum">0</span>)
+            <span class="badge ms-auto" style="background:#fee2e2;color:#dc2626">Required</span>
         </div>
         <div class="p-3">
             <div id="confChips" class="mb-1"></div>
@@ -38,7 +39,7 @@
             <button type="button" class="btn btn-outline-secondary px-4 rounded-3" id="step3SaveBtn" onclick="updateConfirmedDiagnosis()">
                 <span class="material-symbols-outlined align-middle me-1" style="font-size:16px">update</span> Update Diagnosis
             </button>
-            <button type="button" class="btn-step-next btn" onclick="nextStep()">Next</button>
+            <button type="button" class="btn-step-next btn" id="step3NextBtn" onclick="saveAndContinueStep3(this)">Save and Continue</button>
         </div>
     </div>
 </div>
@@ -106,29 +107,86 @@ document.getElementById('confDxSearch')?.addEventListener('input', function() {
     _confRender(this.value);
 });
 
-async function updateConfirmedDiagnosis() {
-    const btn = document.getElementById('step3SaveBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
+function validateStep3Fields() {
+    if (typeof _confSelected === 'undefined' || _confSelected.size === 0) {
+        _showToast('warning', 'Please select at least one confirmed diagnosis.');
+        const searchEl = document.getElementById('confDxSearch');
+        searchEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        searchEl?.focus();
+        return false;
+    }
+    return true;
+}
 
+async function _submitConfirmedDiagnosis() {
     const body = new FormData();
     _confSelected.forEach(id => body.append('confirmed_diagnosis[]', id));
 
+    const res = await fetch(_step3SaveUrl, {
+        method: 'POST',
+        body,
+        headers: {
+            'X-CSRF-TOKEN': _step3Csrf,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) {
+        const msg = typeof _extractApiError === 'function'
+            ? _extractApiError(data, 'Failed to save confirmed diagnosis.')
+            : (data?.error || data?.message || 'Failed to save confirmed diagnosis.');
+        throw new Error(msg);
+    }
+    return data;
+}
+
+async function updateConfirmedDiagnosis() {
+    if (!validateStep3Fields()) return;
+
+    const btn = document.getElementById('step3SaveBtn');
+    const originalContent = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
+    }
+
     try {
-        const res  = await fetch(_step3SaveUrl, {
-            method: 'POST',
-            body,
-            headers: { 'X-CSRF-TOKEN': _step3Csrf, 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
+        const data = await _submitConfirmedDiagnosis();
         _showToast('success', data.message || 'Confirmed diagnosis saved.');
-        saveDraft(); // also sync session draft
+        if (typeof saveDraft === 'function') saveDraft();
     } catch (e) {
         _showToast('danger', e.message || 'Failed to save confirmed diagnosis.');
     } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span class="material-symbols-outlined align-middle me-1" style="font-size:16px">save</span> Save';
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalContent || '<span class="material-symbols-outlined align-middle me-1" style="font-size:16px">update</span> Update Diagnosis';
+        }
+    }
+}
+
+async function saveAndContinueStep3(triggerBtn) {
+    if (!validateStep3Fields()) return;
+
+    const btn = triggerBtn || document.getElementById('step3NextBtn');
+    const originalContent = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
+    }
+
+    try {
+        const data = await _submitConfirmedDiagnosis();
+        _showToast('success', data.message || 'Confirmed diagnosis saved.');
+        if (typeof saveDraft === 'function') saveDraft();
+        setTimeout(() => goStep(4, true), 400);
+    } catch (e) {
+        _showToast('danger', e.message || 'Failed to save confirmed diagnosis.');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalContent || 'Save and Continue';
+        }
     }
 }
 

@@ -99,12 +99,12 @@
         <div class="consult-card-header">
             <span class="material-symbols-outlined" style="font-size:20px">medical_information</span>
             Past Medical History
-            <span class="badge ms-auto" style="background:#e8f0ee;color:#016634">Optional</span>
+            <span class="badge ms-auto" style="background:#fee2e2;color:#dc2626">Required</span>
         </div>
         <div class="p-3">
             <textarea name="past_medical_history" id="past_medical_history" class="form-control border-0 bg-light rounded-3" rows="3"
                 placeholder="Document chronic illnesses (e.g., hypertension, diabetes, asthma), previous hospitalizations, surgeries, drug allergies..."
-                style="resize:vertical">{{ old('past_medical_history', $savedData['past_medical_history'] ?? '') }}</textarea>
+                style="resize:vertical" required>{{ old('past_medical_history', $savedData['past_medical_history'] ?? '') }}</textarea>
         </div>
     </div>
 
@@ -113,6 +113,7 @@
         <div class="consult-card-header">
             <span class="material-symbols-outlined" style="font-size:20px">history_edu</span>
             History Taking / Presenting Complaints
+            <span class="badge ms-auto" style="background:#fee2e2;color:#dc2626">Required</span>
         </div>
         <div class="p-3">
             <textarea name="presenting_complaints" id="presenting_complaints" class="form-control border-0 bg-light rounded-3" rows="4"
@@ -126,6 +127,7 @@
         <div class="consult-card-header">
             <span class="material-symbols-outlined" style="font-size:20px">stethoscope</span>
             Physical Examination
+            <span class="badge ms-auto" style="background:#fee2e2;color:#dc2626">Required</span>
         </div>
         <div class="p-3">
             <textarea name="physical_examination" id="physical_examination" class="form-control border-0 bg-light rounded-3" rows="5"
@@ -138,7 +140,7 @@
         <div class="consult-card-header">
             <span class="material-symbols-outlined" style="font-size:20px">diagnosis</span>
             Provisional Diagnosis (<span id="provDxNum">0</span>)
-            <span class="badge ms-auto" style="background:#e8f0ee;color:#016634">Optional</span>
+            <span class="badge ms-auto" style="background:#fee2e2;color:#dc2626">Required</span>
         </div>
         <div class="p-3">
             <!-- Selected chips (visual) -->
@@ -160,7 +162,7 @@
 
     <div class="consult-footer">
         <a href="{{ route('doctor.queue') }}" class="btn-step-prev btn">Back to Queue</a>
-        <button type="button" class="btn-step-next btn" onclick="saveAndContinueStep1()">
+        <button type="button" class="btn-step-next btn" onclick="saveAndContinueStep1(this)">
             <span class="material-symbols-outlined align-middle me-1" style="font-size:16px">save</span> Save and Continue
         </button>
     </div>
@@ -252,33 +254,79 @@ document.getElementById('pastMedicalHistoryContent')?.addEventListener('click', 
     if (chev) chev.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
 });
 
-async function updateClinicalAssessment() {
-    const btn = document.getElementById('step1SaveBtn');
-    const complaints = document.getElementById('presenting_complaints')?.value?.trim();
-    if (!complaints) {
-        _showToast('warning', 'Please enter presenting complaints before saving.');
-        return;
+function _extractApiError(data, fallback) {
+    if (data?.errors && typeof data.errors === 'object') {
+        const firstList = Object.values(data.errors).find(v => Array.isArray(v) && v.length);
+        if (firstList) return firstList[0];
     }
+    return data?.error || data?.message || fallback;
+}
 
+function validateStep1Fields() {
+    const pmhEl = document.getElementById('past_medical_history');
+    const complaintsEl = document.getElementById('presenting_complaints');
+    const examEl = document.getElementById('physical_examination');
+    const provSearchEl = document.getElementById('provDxSearch');
+
+    if (!pmhEl?.value?.trim()) {
+        _showToast('warning', 'Please enter past medical history.');
+        pmhEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        pmhEl?.focus();
+        return false;
+    }
+    if (!complaintsEl?.value?.trim()) {
+        _showToast('warning', 'Please enter history taking / presenting complaints.');
+        complaintsEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        complaintsEl?.focus();
+        return false;
+    }
+    if (!examEl?.value?.trim()) {
+        _showToast('warning', 'Please enter physical examination findings.');
+        examEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        examEl?.focus();
+        return false;
+    }
+    if (typeof _provSelected === 'undefined' || _provSelected.size === 0) {
+        _showToast('warning', 'Please select at least one provisional diagnosis.');
+        provSearchEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        provSearchEl?.focus();
+        return false;
+    }
+    return true;
+}
+
+function _buildStep1FormData() {
+    const body = new FormData();
+    body.append('past_medical_history', document.getElementById('past_medical_history')?.value?.trim() || '');
+    body.append('presenting_complaints', document.getElementById('presenting_complaints')?.value?.trim() || '');
+    body.append('physical_examination', document.getElementById('physical_examination')?.value?.trim() || '');
+    _provSelected.forEach(id => body.append('provisional_diagnosis[]', id));
+    return body;
+}
+
+async function updateClinicalAssessment() {
+    if (!validateStep1Fields()) return;
+
+    const btn = document.getElementById('step1SaveBtn');
     if (btn) {
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
     }
 
-    const body = new FormData();
-    body.append('presenting_complaints', complaints);
-    body.append('past_medical_history', document.getElementById('past_medical_history')?.value || '');
-    body.append('physical_examination', document.getElementById('physical_examination')?.value || '');
-    _provSelected.forEach(id => body.append('provisional_diagnosis[]', id));
-
     try {
-        const res  = await fetch(_step1SaveUrl, {
+        const res = await fetch(_step1SaveUrl, {
             method: 'POST',
-            body,
-            headers: { 'X-CSRF-TOKEN': _step1Csrf, 'X-Requested-With': 'XMLHttpRequest' }
+            body: _buildStep1FormData(),
+            headers: {
+                'X-CSRF-TOKEN': _step1Csrf,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
         });
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) {
+            throw new Error(_extractApiError(data, 'Failed to save assessment.'));
+        }
         _showToast('success', data.message || 'Clinical assessment updated.');
     } catch (e) {
         _showToast('danger', e.message || 'Failed to save assessment.');
@@ -290,55 +338,44 @@ async function updateClinicalAssessment() {
     }
 }
 
-async function saveAndContinueStep1() {
-    const complaints = document.getElementById('presenting_complaints')?.value?.trim();
-    const physicalExam = document.getElementById('physical_examination')?.value?.trim();
-    
-    // Validate required fields
-    if (!complaints) {
-        _showToast('warning', 'Please enter presenting complaints before continuing.');
-        return;
-    }
-    
-    if (!physicalExam) {
-        _showToast('warning', 'Please enter physical examination findings before continuing.');
-        return;
-    }
+async function saveAndContinueStep1(triggerBtn) {
+    if (!validateStep1Fields()) return;
 
-    // Show loading state
-    const btn = event.target.closest('button');
-    const originalContent = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
-
-    const body = new FormData();
-    body.append('presenting_complaints', complaints);
-    body.append('past_medical_history', document.getElementById('past_medical_history')?.value || '');
-    body.append('physical_examination', physicalExam);
-    _provSelected.forEach(id => body.append('provisional_diagnosis[]', id));
+    const btn = triggerBtn || document.querySelector('button[onclick^="saveAndContinueStep1"]');
+    const originalContent = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
+    }
 
     try {
-        const res  = await fetch(_step1SaveUrl, {
+        const res = await fetch(_step1SaveUrl, {
             method: 'POST',
-            body,
-            headers: { 'X-CSRF-TOKEN': _step1Csrf, 'X-Requested-With': 'XMLHttpRequest' }
+            body: _buildStep1FormData(),
+            headers: {
+                'X-CSRF-TOKEN': _step1Csrf,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
         });
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) {
+            throw new Error(_extractApiError(data, 'Failed to save assessment.'));
+        }
         _showToast('success', data.message || 'Clinical assessment saved successfully.');
-        
-        // Proceed to next step after successful save
         setTimeout(() => nextStep(), 500);
     } catch (e) {
         _showToast('danger', e.message || 'Failed to save assessment.');
-        btn.disabled = false;
-        btn.innerHTML = originalContent;
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalContent;
+        }
     }
 }
 
 // Reset button state when step becomes visible
 function resetStep1ButtonState() {
-    const saveBtn = document.querySelector('button[onclick="saveAndContinueStep1()"]');
+    const saveBtn = document.querySelector('button[onclick^="saveAndContinueStep1"]');
     if (saveBtn) {
         saveBtn.disabled = false;
         saveBtn.innerHTML = '<span class="material-symbols-outlined align-middle me-1" style="font-size:16px">save</span> Save and Continue';

@@ -83,9 +83,49 @@
             text-align: right;
             font-weight: bold;
         }
+        .print-toolbar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 12px 16px;
+            margin-bottom: 14px;
+            background: #f0f9f6;
+            border: 1px solid #c3e6d8;
+            border-radius: 8px;
+        }
+        .print-toolbar a,
+        .print-toolbar button {
+            display: inline-block;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 6px;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid #016634;
+        }
+        .print-toolbar .btn-print {
+            background: #016634;
+            color: #fff;
+        }
+        .print-toolbar .btn-pdf {
+            background: #fff;
+            color: #016634;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+        }
     </style>
 </head>
 <body>
+    @if(!empty($auto_print))
+    <div class="print-toolbar no-print">
+        <button type="button" class="btn-print" onclick="window.print()">Print Referral Slip</button>
+        <a href="{{ $download_url ?? route('doctor.consultation.referral-pdf', request()->route('referral')) }}" class="btn-pdf">Download PDF</a>
+    </div>
+    @endif
     <!-- Watermark -->
     @if($logo_base64)
     <div class="watermark">
@@ -182,5 +222,12 @@
             Date: {{ $date ? $date->format('Y-m-d H:i:s') : 'N/A' }}
         </div>
     </div>
+    @if(!empty($auto_print))
+    <script>
+        window.addEventListener('load', function() {
+            window.print();
+        });
+    </script>
+    @endif
 </body>
 </html>
