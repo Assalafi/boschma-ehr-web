@@ -553,16 +553,7 @@ class ReceptionistController extends Controller
             if (!$patient) {
                 $isNewPatient = true;
                 
-                // Generate unique file number
-                do {
-                    $fileNumber = 'PAT-' . date('Y') . '-' . str_pad(rand(1, 9999), 4, '0', STR_PAD_LEFT);
-                } while (Patient::where('file_number', $fileNumber)->exists());
-                
-                $patient = Patient::create([
-                    'file_number' => $fileNumber,
-                    'enrollee_number' => $boschmaNo,
-                    'enrollee_type' => $enrolleeType,
-                ]);
+                $patient = Patient::registerEnrollee($boschmaNo, $enrolleeType);
                 
                 // Update enrollee with patient_id
                 if ($type === 'beneficiary') {

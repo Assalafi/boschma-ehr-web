@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 class Patient extends Model
 {
@@ -14,6 +15,25 @@ class Patient extends Model
     protected $fillable = ['file_number', 'enrollee_number', 'enrollee_type'];
     protected $keyType = 'string';
     public $incrementing = false;
+
+    public static function registerEnrollee(?string $number, string $type): self
+    {
+        // The unique index resolves concurrent allocations, even inside a transaction.
+        $prefix = 'PAT-' . date('Y') . '-';
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            try {
+                return self::create([
+                    'file_number' => $prefix . random_int(10000000, 99999999),
+                    'enrollee_number' => $number,
+                    'enrollee_type' => $type,
+                ]);
+            } catch (UniqueConstraintViolationException $exception) {
+                if ($attempt === 5 || !str_contains($exception->getMessage(), 'patients_file_number_unique')) {
+                    throw $exception;
+                }
+            }
+        }
+    }
 
     public function beneficiary()
     {

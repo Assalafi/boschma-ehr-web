@@ -297,15 +297,7 @@ class QuickReferralController extends Controller
             }
 
             if (!$patient) {
-                do {
-                    $fileNumber = 'PAT-' . date('Y') . '-' . str_pad(rand(1, 9999), 4, '0', STR_PAD_LEFT);
-                } while (Patient::where('file_number', $fileNumber)->exists());
-
-                $patient = Patient::create([
-                    'file_number'     => $fileNumber,
-                    'enrollee_number' => $boschmaNo,
-                    'enrollee_type'   => $type,
-                ]);
+                $patient = Patient::registerEnrollee($boschmaNo, $type);
 
                 if ($type === 'beneficiary') {
                     $enrollee->update(['patient_id' => $patient->id]);
