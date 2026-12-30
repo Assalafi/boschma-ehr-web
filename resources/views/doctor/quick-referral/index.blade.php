@@ -452,9 +452,9 @@
 
 @push('scripts')
 <script>
-const _qrSearchUrl = '{{ route("doctor.quick-referral.search-beneficiary") }}';
-const _qrStoreUrl  = '{{ route("doctor.quick-referral.store") }}';
-const _qrCsrf      = document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}';
+const _qrSearchUrl = '{{ route("doctor.quick-referral.search-beneficiary", [], false) }}';
+const _qrStoreUrl  = '{{ route("doctor.quick-referral.store", [], false) }}';
+const _qrCsrf      = document.querySelector('#quickReferralForm input[name="_token"]')?.value || document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}';
 const _icdData     = @json($icdJson);
 const _facData     = @json($facilitiesJson);
 
@@ -900,15 +900,19 @@ async function _submitQuickReferral() {
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Submitting Referral...';
 
     try {
+        const csrfToken = document.querySelector('#quickReferralForm input[name="_token"]')?.value || _qrCsrf;
         const formData = new FormData(document.getElementById('quickReferralForm'));
         const res = await fetch(_qrStoreUrl, {
             method: 'POST',
-            headers: { 'X-CSRF-TOKEN': _qrCsrf, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+            headers: { 'X-CSRF-TOKEN': csrfToken, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
             body: formData
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-            const errMsg = data.errors ? Object.values(data.errors).flat().join(', ') : (data.error || data.message || 'Submission failed.');
+            if (res.status === 419) {
+                throw new Error('Your session expired. Please refresh the page and try again.');
+            }
+            const errMsg = data.errors ? Object.values(data.errors).flat().join(', ') : (data.error || data.message || `Submission failed (HTTP ${res.status}).`);
             throw new Error(errMsg);
         }
 
